@@ -1,0 +1,696 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CraftCode Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#f5f6f7; --surface:#fff; --ink:#17191d; --muted:#737983;
+  --line:#e5e7eb; --accent:#2459d3; --accent-light:#edf2ff;
+  --green:#18794e; --radius:13px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.topbar{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 6%;position:sticky;top:0;z-index:5}
+.brand{font-weight:750;letter-spacing:-.7px;font-size:20px}
+.brand span{color:var(--accent)}
+.top-actions{display:flex;align-items:center;gap:12px}
+.small{font-size:13px;color:var(--muted)}
+main{max-width:1080px;margin:42px auto;padding:0 22px 70px}
+h1{font-size:34px;letter-spacing:-1.2px;margin:0 0 8px}
+h2{font-size:23px;letter-spacing:-.5px;margin:0 0 8px}
+h3{font-size:18px;margin:0 0 8px}
+p{line-height:1.65}
+.muted{color:var(--muted)}
+.eyebrow{text-transform:uppercase;font-size:11px;letter-spacing:1.5px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.panel,.course-card,.class-card,.lesson-box,.challenge-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.panel{padding:28px;max-width:440px;margin:55px auto}
+input,textarea,select{width:100%;padding:12px 13px;border:1px solid #d8dce2;border-radius:8px;background:white;color:var(--ink);margin:7px 0 14px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #2459d31a}
+textarea{min-height:110px;resize:vertical}
+button.primary{background:var(--accent);color:white;border:1px solid var(--accent);padding:11px 17px;border-radius:8px;font-weight:650}
+button.secondary{background:white;color:var(--ink);border:1px solid var(--line);padding:10px 14px;border-radius:8px;font-weight:600}
+button.danger{background:white;color:#b42318;border:1px solid #f0c9c6;padding:8px 11px;border-radius:8px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.link-btn{background:none;border:0;color:var(--accent);padding:8px 0;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.course-card{padding:22px;display:flex;flex-direction:column;min-height:205px}
+.course-card p{font-size:14px;color:var(--muted);margin:6px 0 20px}
+.course-bottom{margin-top:auto}
+.progress-track{height:6px;background:#eceef1;border-radius:9px;overflow:hidden;margin:10px 0}
+.progress-fill{height:100%;background:var(--accent);border-radius:9px}
+.course-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.class-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;margin-top:25px}
+.sidebar{align-self:start;position:sticky;top:85px;max-height:calc(100vh - 110px);overflow:auto;background:white;border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.class-link{width:100%;text-align:left;border:0;background:white;padding:11px 10px;border-radius:8px;color:var(--ink);font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.class-link:hover{background:#f4f6f9}
+.class-link.active{background:var(--accent-light);color:var(--accent);font-weight:700}
+.class-link .num{color:var(--muted);min-width:18px}
+.class-link.done .num{color:var(--green)}
+.lesson-box,.challenge-box{padding:25px;margin-bottom:16px}
+.lesson-box p,.challenge-box p{font-size:15px}
+.challenge-box{background:#fbfcff}
+.challenge-type{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:10px}
+.choice{display:block;width:100%;text-align:left;background:white;border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
+.choice.selected{border-color:var(--accent);background:var(--accent-light)}
+.choice.correct{border-color:#8ac6a7;background:#effaf3}
+.feedback{font-size:13px;margin:12px 0;font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.hidden{display:none!important}
+.admin-box{margin-top:30px;padding:22px;border:1px solid var(--line);background:white;border-radius:var(--radius)}
+.notice{padding:12px 14px;border-radius:8px;background:#f0f4ff;color:#254a9b;font-size:13px;margin:12px 0}
+.error{color:#b42318;font-size:13px}
+.success{color:var(--green);font-size:13px}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+@media(max-width:760px){
+ main{margin:25px auto}.class-layout{grid-template-columns:1fr}
+ .sidebar{position:static;max-height:230px}
+ h1{font-size:29px}.topbar{padding:0 18px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Craft<span>Code</span> <span style="color:#858b95;font-weight:500">/ Academy</span></div>
+  <div class="top-actions">
+    <span id="user-label" class="small"></span>
+    <button id="logout-btn" class="secondary hidden" onclick="logout()">Log out</button>
+  </div>
+</header>
+
+<main>
+  <section id="auth-view" class="panel">
+    <div class="eyebrow">CraftCode Academy</div>
+    <h1 id="auth-heading">Welcome back.</h1>
+    <p class="muted" id="auth-subtitle">Sign in to continue learning.</p>
+    <form id="auth-form">
+      <label class="small">Email address</label>
+      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label class="small">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters">
+      <button class="primary" id="auth-submit" type="submit" style="width:100%">Sign in</button>
+    </form>
+    <p id="auth-message" class="small"></p>
+    <button class="link-btn" id="toggle-auth" onclick="toggleAuth()">Create a student account</button>
+    <p class="small muted">If your account requires email confirmation, check your inbox before signing in.</p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="eyebrow">Your learning space</div>
+    <div class="between">
+      <div><h1>Your courses.</h1><p class="muted">Continue where you left off.</p></div>
+    </div>
+    <div id="course-grid" class="grid"></div>
+    <div id="empty-state" class="panel hidden" style="max-width:none;margin:24px 0">
+      <h2>No courses yet.</h2>
+      <p class="muted">Your course will appear here once your enrolment has been confirmed and access has been granted.</p>
+    </div>
+    <section id="admin-panel" class="admin-box hidden">
+      <div class="eyebrow">Administration</div>
+      <h2>Manage course access</h2>
+      <p class="small muted">Find a student's account by email, then grant or revoke a course.</p>
+      <label class="small">Student email</label>
+      <input id="admin-email" type="email" placeholder="student@example.com">
+      <label class="small">Course</label>
+      <select id="admin-course">
+        <option value="ai">AI Coding</option>
+        <option value="animation">Animation Coding</option>
+        <option value="debugging">Debugging</option>
+        <option value="scratch">Scratch</option>
+      </select>
+      <div class="row">
+        <button class="primary" onclick="adminAccess('grant')">Grant access</button>
+        <button class="danger" onclick="adminAccess('revoke')">Revoke access</button>
+      </div>
+      <p id="admin-message" class="small"></p>
+    </section>
+  </section>
+
+  <section id="class-view" class="hidden">
+    <div class="row" style="margin-bottom:22px">
+      <button class="secondary" onclick="backToDashboard()">← Dashboard</button>
+      <span class="small" id="course-crumb"></span>
+    </div>
+    <div class="eyebrow" id="course-eyebrow"></div>
+    <div class="between">
+      <div><h1 id="course-heading"></h1><p class="muted" id="course-description"></p></div>
+      <div class="small" id="course-progress-label"></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="course-progress-bar"></div></div>
+    <div class="class-layout">
+      <nav class="sidebar" id="class-list"></nav>
+      <article id="class-content"></article>
+    </div>
+  </section>
+</main>
+
+<script>
+// 1. ADD YOUR SUPABASE PROJECT DETAILS HERE.
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_PUBLIC_KEY";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser = null;
+let currentProfile = null;
+let enrolledCourses = [];
+let currentCourse = null;
+let currentClass = 1;
+let progressRows = {};
+let isSignup = false;
+let selectedChoice = null;
+
+// Each class has a lesson and a challenge.
+// Challenge types: choice, written, or code.
+const COURSES = {
+ai: {
+  name:"AI Coding", level:"Beginner → Intermediate",
+  description:"Learn how AI works, use it to write code, and build useful projects.",
+  classes:[
+    ["Introduction to AI and coding","AI systems find patterns in data and use those patterns to make predictions or generate outputs. Coding is the process of giving a computer instructions. AI tools can assist with coding, but you still need to understand and test the result.","In your own words, explain one difference between ordinary programming and an AI system.","written"],
+    ["How AI models learn","A model is trained using examples. During training, it adjusts internal values to improve its predictions. Training data matters: incomplete or biased examples can lead to unreliable results.","A model is trained on many labelled pictures of cats and dogs. What might happen if almost all its dog pictures show only one breed?","written"],
+    ["Understanding prompts","A prompt is the instruction or context you give an AI tool. Clear prompts identify the task, relevant context, constraints and desired output.","Write a prompt asking an AI to explain a Python variable to a beginner. Include the learner level and one example.","written"],
+    ["Writing better prompts","Specific prompts reduce ambiguity. You can improve a prompt by adding a role, goal, constraints, examples and an output format. You should still check the response.","Improve this prompt: 'Make me a game.' Specify the type of game, language, controls and what the answer should include.","written"],
+    ["Using AI to generate code","AI can draft code from a description. Treat generated code as a first draft: read it, run it in a safe environment, test edge cases and ask why each part is needed.","Ask an AI tool to create a Python program that converts Celsius to Fahrenheit. Identify two things you would test before trusting it.","written"],
+    ["Understanding generated code","Generated code is easier to evaluate when you break it into smaller parts: inputs, processing and outputs. Trace values through the program rather than assuming the code is correct.","Explain what input, processing and output mean in a temperature-converter program.","written"],
+    ["Python fundamentals","Python uses readable statements to express instructions. The print() function displays information, while input() collects text typed by a user. A program runs instructions in sequence unless its flow changes.","Write a short Python program that asks for a user's favourite subject and prints a sentence using their answer.","code"],
+    ["Variables, data and conditions","Variables store values. Common data types include strings, integers, floats and booleans. Conditions let a program choose different actions using comparisons such as ==, < and >=.","Write Python code that stores an age in a variable and prints 'Teen' if it is at least 13, otherwise 'Not a teen'.","code"],
+    ["Loops and functions","Loops repeat instructions. Functions package reusable instructions under a name. Parameters allow a function to receive information, and return sends a result back to the caller.","Write a function called double_number that accepts a number and returns twice its value.","code"],
+    ["Building a simple chatbot","A basic rule-based chatbot can ask a question, read a response and choose an answer using conditions. It is not necessarily AI: it may simply follow rules written by a programmer.","Plan a three-question chatbot. Write one question and describe how the bot should respond to two different answers.","written"],
+    ["Working with text and user input","Text is stored as strings. You can combine strings, change letter case and check whether a piece of text contains another piece of text. Validate input before relying on it.","Write Python code that asks for a name and prints the name in uppercase.","code"],
+    ["Using AI to solve coding problems","A useful workflow is to describe the problem, identify inputs and outputs, plan steps, request help with one part, then test the result. Asking AI to explain its approach helps you evaluate it.","A program should calculate the average of three marks. List the inputs, the processing step and the expected output.","written"],
+    ["Testing and improving a project","Testing checks whether software behaves as expected. Normal cases, boundary cases and invalid inputs reveal different kinds of problems. Improve one issue at a time and retest.","For a program that accepts marks from 0 to 100, give one normal test, one boundary test and one invalid-input test.","written"],
+    ["Building an AI-assisted application","A complete application needs a clear purpose, user input, processing, output and error handling. AI can help with individual components, but the developer is responsible for how they work together.","Plan a small study-helper application. Describe its user input, main feature, output and one limitation.","written"],
+    ["Final project: Your own AI-powered tool","Bring together prompting, programming, testing and evaluation. A good project solves a specific problem, explains what its AI component does and makes its limitations clear.","Design your final tool. Submit its purpose, intended user, three features, how you would test it and one risk or limitation.","written"]
+  ]
+},
+animation:{
+  name:"Animation Coding",level:"Beginner → Intermediate",
+  description:"Create moving graphics and interactive animations using code.",
+  classes:[
+    ["Introduction to computer animation","Animation creates the impression of movement by showing a sequence of images or states. Code can update an object's position, appearance or properties over time.","Explain why showing several slightly different images in sequence can look like movement.","written"],
+    ["Coordinates and the canvas","A canvas is a drawing area. In many screen coordinate systems, (0,0) is at the top-left; x increases to the right and y increases downward.","An object starts at (20,30). If x increases by 15 and y by 10, what are its new coordinates?","choice",["(35,40)","(5,20)","(30,45)","(15,10)"],0],
+    ["Shapes and drawing","Graphics programs draw shapes using coordinates and dimensions. A rectangle can be described by its top-left position, width and height; a circle uses a centre and radius.","Describe the information needed to draw a rectangle at position (40,50) with width 100 and height 60.","written"],
+    ["Colours and visual properties","A shape can have properties such as fill colour, outline colour, opacity and size. Keeping these properties separate from position makes an animation easier to change.","Plan three visual properties for a character sprite and explain how changing one would affect its appearance.","written"],
+    ["Frames and animation loops","An animation loop repeatedly updates the scene. Each cycle can calculate new object positions and redraw the canvas. The update rate affects how smooth movement appears.","Explain the difference between drawing one frame and repeatedly updating an animation.","written"],
+    ["Position and movement","Movement can be created by changing coordinates over time. If an object's x-coordinate increases by a fixed amount each frame, it moves horizontally at a steady rate.","An object begins at x=10 and moves 4 pixels right per frame. What is its x-coordinate after 5 frames?","choice",["14","20","25","30"],2],
+    ["Speed and direction","Velocity describes how position changes over time and includes direction. Positive and negative values can represent opposite directions along an axis.","A character moves left by 3 units per frame. What signed change would you apply to its x-coordinate?","choice",["+3","-3","0","+1"],1],
+    ["Keyboard and mouse interaction","Input events allow a user to control an animation. A program can respond when a key is pressed or when a pointer is clicked, making the scene interactive.","Describe how you would make an on-screen character move right when the right-arrow key is pressed.","written"],
+    ["Collision detection","Collision detection checks whether objects overlap or touch. For rectangles, comparing their edges is a common approach. The program can then respond with a score change or a bounce.","Two rectangles overlap when their horizontal and vertical ranges both overlap. Explain why checking only the x-axis is not enough.","written"],
+    ["Gravity and bouncing","A simple gravity simulation increases downward velocity over time. When an object reaches a floor, the program can reverse part of its vertical velocity to create a bounce.","Describe what should happen to an object's vertical velocity when it hits a floor in a simple bouncing animation.","written"],
+    ["Animation timing and smooth movement","Animation timing controls how often updates happen. Delta time represents elapsed time between frames and helps movement stay consistent when frame rates vary.","Why is moving an object a fixed number of pixels per frame less reliable than using elapsed time?","written"],
+    ["Character animation","A character can be animated by switching between poses or costumes. Repeating a small set of frames creates a walking cycle; timing controls how quickly it plays.","Plan a four-frame walking animation. Describe what changes between the frames.","written"],
+    ["Scenes and transitions","A scene is a distinct state of an animation or game, such as a title screen, play area or results screen. Transitions control how the program moves between states.","Plan three scenes for a short animated story and explain what event moves the story from scene one to scene two.","written"],
+    ["Building an interactive animation","An interactive animation combines drawing, updating, input and collision or event logic. Keeping these parts organised makes it easier to debug and extend.","Outline an interactive animation with one moving character, one user control and one event that changes the scene.","written"],
+    ["Final project: An animated interactive world","Your final project should combine a scene, animated objects, input and a clear interaction. Test how it behaves at different positions and after repeated user actions.","Plan your world: describe its setting, two animated objects, user controls, one interaction and how you will test it.","written"]
+  ]
+},
+debugging:{
+  name:"Debugging",level:"Beginner → Intermediate",
+  description:"Learn to find, understand and fix errors in programs systematically.",
+  classes:[
+    ["What debugging means","Debugging is the process of finding and correcting problems in software. A useful approach is to reproduce the problem, inspect evidence, form a theory, test a change and check the result.","A program gives the wrong result every time. Why should you reproduce the issue before changing code?","written"],
+    ["Understanding how code executes","Programs follow an execution order. Variables hold values that can change as instructions run. Tracing a program means following those changes step by step.","If x=2 and then x=x+3, what value does x hold after the second instruction?","choice",["2","3","5","6"],2],
+    ["Syntax errors","Syntax errors occur when code breaks the language's grammar, such as missing punctuation or mismatched brackets. The program may fail before it can run.","Find the syntax problem: `print('Hello'`","written"],
+    ["Runtime errors","Runtime errors occur while a program is running. Examples include dividing by zero or trying to access a missing item. The error message often identifies where execution failed.","A program divides a number by a value entered by the user. What input could cause a division-by-zero error?","written"],
+    ["Logic errors","A logic error means the program runs but produces an incorrect result. The code's instructions are valid, but the reasoning or formula is wrong.","A program calculates the area of a rectangle using length + width. Explain the logic error and give the correct formula.","written"],
+    ["Reading error messages","Error messages often include the error type and a line number. Read the final line for the main error, then inspect the referenced line and nearby code.","Why is an error message's line number useful, but not always enough on its own to find the cause?","written"],
+    ["Variables and unexpected values","Unexpected values can come from incorrect assignments, conversions or assumptions about input. Inspecting variable values at key points can reveal where they first become wrong.","A program expects a number but receives the text 'ten'. What kind of issue might occur when it tries to do arithmetic?","written"],
+    ["Conditions and loops","Conditions determine which branch runs; loops repeat instructions. Incorrect comparison operators or loop boundaries can cause skipped cases or repeated work.","A loop should print numbers 1 through 5, but it prints only 1 through 4. What boundary should you inspect?","written"],
+    ["Functions and debugging","Functions isolate behaviour into smaller units. Testing a function with a few known inputs helps determine whether the issue is inside the function or in the code that calls it.","A function should return the square of a number. Give two test inputs and their expected outputs.","written"],
+    ["Using print statements","Temporary print statements reveal values and execution order. Place them before and after important operations, then remove or replace them when the issue is solved.","A score is unexpectedly zero. Name two points in a program where printing the score could help locate the problem.","written"],
+    ["Testing and reproducing bugs","A test case includes an input and an expected result. Reproducing a bug reliably makes it easier to compare behaviour before and after a fix.","A calculator fails only when the second number is zero. Write a test case that reproduces the issue.","written"],
+    ["Breaking large problems into smaller ones","Large programs are easier to debug when divided into components. Test each component separately, then test how the components work together.","A game has movement, scoring and sound. Explain how you would isolate which component causes the score to update twice.","written"],
+    ["Debugging multi-part programs","Problems can occur at the boundaries between components: one part may send data in a format another part does not expect. Check the values passed between functions.","Function A returns a text value, but Function B expects a number. Explain how this mismatch could cause a problem.","written"],
+    ["Systematic debugging project","A systematic debugging record includes the observed behaviour, expected behaviour, reproduction steps, suspected cause, test and confirmed fix.","Create a short debugging record for a fictional program that adds 2 to a score twice instead of once.","written"],
+    ["Final project: Find and fix a broken application","A debugging project demonstrates more than a quick correction. Explain the original issue, evidence, root cause, change made and tests that show the fix works.","Invent a small broken application. Describe its bug, how to reproduce it, the likely cause, your fix and three tests.","written"]
+  ]
+},
+scratch:{
+  name:"Scratch",level:"Beginner → Intermediate",
+  description:"Use Scratch blocks to make animations, stories and playable games.",
+  classes:[
+    ["Scratch interface and sprites","Scratch projects contain sprites, backdrops and scripts made from blocks. A sprite is an object that can move, change appearance and respond to events.","Name two things you can change about a sprite and one thing you can change about the stage.","written"],
+    ["Events and basic movement","Event blocks start scripts. For example, a green-flag event can begin a project, while movement blocks change a sprite's position.","Which event block is commonly used to start a Scratch project?","choice",["When green flag clicked","Forever","Move 10 steps","Wait 1 seconds"],0],
+    ["Coordinates and directions","Scratch uses an x-y coordinate system. Positive x moves right, negative x moves left, positive y moves up and negative y moves down.","A sprite is at x=0, y=0. What direction does it move if x becomes 40 and y stays 0?","choice",["Up","Down","Right","Left"],2],
+    ["Looks, costumes and animation","Looks blocks change a sprite's appearance. Switching between costumes can create animation, while size and graphic effects can change how a sprite looks.","Describe how you could use two costumes to make a character appear to walk.","written"],
+    ["Loops","Repeat blocks run instructions a set number of times; forever blocks keep repeating until the script is stopped. Loops reduce the need to duplicate blocks.","Which loop would you use to keep checking whether a player has touched an object throughout a game?","choice",["Repeat 3","Forever","Wait 1 seconds","Stop all"],1],
+    ["Conditions","If and if-else blocks let a project respond to conditions. A condition can check whether a key is pressed, a sprite is touching another sprite or a value meets a target.","Describe an if-condition that makes a player lose a life when touching an enemy.","written"],
+    ["Variables and score systems","Variables store information such as score, time or lives. Change a variable when an event occurs, and display it so the player can see the result.","Plan a score variable for a collecting game. What event increases the score, and by how much?","written"],
+    ["Sensing and user interaction","Sensing blocks detect input and the environment, such as key presses, mouse position or whether sprites touch. They connect player actions to program behaviour.","Name one sensing block you could use to move a character with the keyboard.","written"],
+    ["Broadcasts and messages","Broadcast blocks send messages that other scripts can receive. They help coordinate different sprites and switch between game states without placing everything in one script.","A game should show a victory screen when the player reaches 10 points. What message could be broadcast, and what should receive it?","written"],
+    ["Clones","Clones create copies of a sprite while a project runs. They are useful for repeated objects such as falling items or groups of obstacles. Each clone can run its own script.","Give one example of a game object that could be created using clones and explain why.","written"],
+    ["Game mechanics","Game mechanics are the rules and actions that make a game playable, such as movement, collecting items, avoiding obstacles and earning points.","Design one simple game mechanic involving a player, a collectible and a scoring rule.","written"],
+    ["Timers, levels and difficulty","A timer can limit a round or measure progress. Levels can introduce new challenges, while difficulty can change speed, number of obstacles or available time.","Describe one way to make level two harder than level one without making the game impossible.","written"],
+    ["Building a complete game","A complete game needs a goal, controls, rules, feedback and an ending. Organise scripts by purpose and test how the game behaves from start to finish.","Plan a game with a title screen, a goal, one obstacle, a scoring rule and a win condition.","written"],
+    ["Testing and improving games","Playtesting reveals confusing controls, unfair difficulty and unexpected bugs. Change one feature at a time and test again to see whether the experience improves.","A player says your game is too difficult. Give one change you could test and explain what feedback you would collect.","written"],
+    ["Final project: Your own playable game","Your final project brings together sprites, events, movement, conditions, variables and game rules. A strong result is playable, understandable and tested.","Plan your final Scratch game: title, goal, controls, sprites, scoring, challenge and how the player wins.","written"]
+  ]
+}
+};
+
+// AUTHENTICATION
+document.getElementById("auth-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("auth-message");
+  const submit = document.getElementById("auth-submit");
+
+  message.textContent = "Please wait...";
+  submit.disabled = true;
+
+  const result = isSignup
+    ? await db.auth.signUp({email, password})
+    : await db.auth.signInWithPassword({email, password});
+
+  submit.disabled = false;
+
+  if (result.error) {
+    message.textContent = result.error.message;
+    message.className = "error";
+    return;
+  }
+
+  if (isSignup && !result.data.session) {
+    message.textContent = "Account created. Check your email to confirm your account, then sign in.";
+    message.className = "success";
+    return;
+  }
+
+  message.textContent = "";
+  if (result.data.user) await loadAcademy(result.data.user);
+});
+
+function toggleAuth() {
+  isSignup = !isSignup;
+  document.getElementById("auth-heading").textContent = isSignup ? "Create your account." : "Welcome back.";
+  document.getElementById("auth-subtitle").textContent = isSignup ? "Create an account to access your enrolled courses." : "Sign in to continue learning.";
+  document.getElementById("auth-submit").textContent = isSignup ? "Create account" : "Sign in";
+  document.getElementById("toggle-auth").textContent = isSignup ? "Already have an account? Sign in" : "Create a student account";
+  document.getElementById("password").autocomplete = isSignup ? "new-password" : "current-password";
+  document.getElementById("auth-message").textContent = "";
+}
+
+async function logout() {
+  await db.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  showView("auth-view");
+  document.getElementById("logout-btn").classList.add("hidden");
+  document.getElementById("user-label").textContent = "";
+}
+
+function showView(id) {
+  ["auth-view", "dashboard", "class-view"].forEach(view => {
+    document.getElementById(view).classList.toggle("hidden", view !== id);
+  });
+}
+
+async function loadAcademy(user) {
+  currentUser = user;
+
+  const {data: profile, error: profileError} = await db
+    .from("profiles")
+    .select("id,email,role")
+    .eq("id", user.id)
+    .single();
+
+  if (profileError || !profile) {
+    alert("Your profile could not be loaded. Please refresh or contact the administrator.");
+    return;
+  }
+
+  currentProfile = profile;
+  document.getElementById("user-label").textContent = profile.email || user.email;
+  document.getElementById("logout-btn").classList.remove("hidden");
+
+  const {data: enrolments, error} = await db
+    .from("course_enrollments")
+    .select("course_id")
+    .eq("student_id", user.id);
+
+  if (error) {
+    alert("Could not load your course access: " + error.message);
+    return;
+  }
+
+  enrolledCourses = (enrolments || []).map(row => row.course_id);
+  await renderDashboard();
+}
+
+async function renderDashboard() {
+  showView("dashboard");
+  document.getElementById("admin-panel").classList.toggle("hidden", currentProfile.role !== "admin");
+
+  const grid = document.getElementById("course-grid");
+  grid.innerHTML = "";
+
+  if (!enrolledCourses.length) {
+    document.getElementById("empty-state").classList.remove("hidden");
+    return;
+  }
+
+  document.getElementById("empty-state").classList.add("hidden");
+
+  for (const id of enrolledCourses) {
+    const course = COURSES[id];
+    if (!course) continue;
+
+    const {data: rows, error} = await db
+      .from("class_progress")
+      .select("class_number,completed")
+      .eq("student_id", currentUser.id)
+      .eq("course_id", id);
+
+    if (error) {
+      console.error(error);
+      continue;
+    }
+
+    const completed = (rows || []).filter(r => r.completed).length;
+    const percent = Math.round(completed / 15 * 100);
+
+    const card = document.createElement("article");
+    card.className = "course-card";
+    card.innerHTML = `
+      <div class="eyebrow">${course.level}</div>
+      <h2>${course.name}</h2>
+      <p>${course.description}</p>
+      <div class="course-bottom">
+        <div class="course-meta"><span>${completed} / 15 classes</span><span>${percent}%</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>
+        <button class="primary" style="width:100%" data-course="${id}">Open course</button>
+      </div>`;
+    card.querySelector("button").addEventListener("click", () => openCourse(id));
+    grid.appendChild(card);
+  }
+}
+
+// COURSE AND CLASS NAVIGATION
+async function openCourse(id) {
+  if (!enrolledCourses.includes(id) || !COURSES[id]) {
+    alert("You do not have access to this course.");
+    return;
+  }
+
+  currentCourse = id;
+  currentClass = 1;
+
+  const {data, error} = await db
+    .from("class_progress")
+    .select("class_number,completed,response")
+    .eq("student_id", currentUser.id)
+    .eq("course_id", id);
+
+  if (error) {
+    alert("Could not load your progress: " + error.message);
+    return;
+  }
+
+  progressRows = {};
+  (data || []).forEach(row => progressRows[row.class_number] = row);
+
+  const course = COURSES[id];
+  document.getElementById("course-crumb").textContent = course.name;
+  document.getElementById("course-eyebrow").textContent = course.level;
+  document.getElementById("course-heading").textContent = course.name;
+  document.getElementById("course-description").textContent = course.description;
+
+  showView("class-view");
+  renderClass();
+}
+
+function renderClass() {
+  const course = COURSES[currentCourse];
+  const completed = Object.values(progressRows).filter(r => r.completed).length;
+  const percent = Math.round(completed / 15 * 100);
+
+  document.getElementById("course-progress-label").textContent = `${completed} / 15 complete`;
+  document.getElementById("course-progress-bar").style.width = percent + "%";
+
+  const list = document.getElementById("class-list");
+  list.innerHTML = `<div class="eyebrow" style="padding:8px 10px">Course classes</div>`;
+
+  course.classes.forEach((item, index) => {
+    const number = index + 1;
+    const done = !!progressRows[number]?.completed;
+    const button = document.createElement("button");
+    button.className = `class-link ${number === currentClass ? "active" : ""} ${done ? "done" : ""}`;
+    button.innerHTML = `<span class="num">${done ? "✓" : String(number).padStart(2,"0")}</span><span>${item[0]}</span>`;
+    button.addEventListener("click", () => {
+      currentClass = number;
+      selectedChoice = null;
+      renderClass();
+    });
+    list.appendChild(button);
+  });
+
+  const item = course.classes[currentClass - 1];
+  const savedResponse = progressRows[currentClass]?.response || "";
+  const done = !!progressRows[currentClass]?.completed;
+
+  const content = document.getElementById("class-content");
+  content.innerHTML = `
+    <div class="eyebrow">Class ${String(currentClass).padStart(2,"0")} of 15</div>
+    <h2>${item[0]}</h2>
+    <section class="lesson-box">
+      <div class="eyebrow">Lesson</div>
+      <h3>Learn the concept</h3>
+      <p>${item[1]}</p>
+      <div class="notice">Take your time with the lesson. You can return to any class whenever you need to review it.</div>
+    </section>
+    <section class="challenge-box">
+      <div class="challenge-type">Challenge · ${item[3] === "choice" ? "Multiple choice" : item[3] === "code" ? "Coding task" : "Written response"}</div>
+      <h3>Put it into practice</h3>
+      <p>${item[2]}</p>
+      <div id="challenge-input"></div>
+      <p id="challenge-feedback" class="feedback"></p>
+      <button class="primary" id="complete-btn">${done ? "Completed ✓" : "Submit and complete class"}</button>
+      <p class="small muted">Your progress is saved to your account when you submit.</p>
+    </section>
+    <div class="between">
+      <button class="secondary" id="previous-btn" ${currentClass === 1 ? "disabled" : ""}>← Previous</button>
+      <button class="secondary" id="next-btn" ${currentClass === 15 ? "disabled" : ""}>Next class →</button>
+    </div>
+  `;
+
+  const inputArea = document.getElementById("challenge-input");
+
+  if (item[3] === "choice") {
+    item[4].forEach((option, index) => {
+      const choice = document.createElement("button");
+      choice.className = "choice";
+      choice.textContent = option;
+      choice.addEventListener("click", () => {
+        selectedChoice = index;
+        inputArea.querySelectorAll(".choice").forEach(b => b.classList.remove("selected"));
+        choice.classList.add("selected");
+      });
+      inputArea.appendChild(choice);
+    });
+  } else {
+    const area = document.createElement(item[3] === "code" ? "textarea" : "textarea");
+    area.placeholder = item[3] === "code"
+      ? "Write your code here..."
+      : "Write your answer here...";
+    area.value = savedResponse;
+    area.id = "student-response";
+    inputArea.appendChild(area);
+  }
+
+  const completeButton = document.getElementById("complete-btn");
+  if (done) {
+    completeButton.disabled = true;
+  }
+
+  completeButton.addEventListener("click", submitChallenge);
+
+  document.getElementById("previous-btn").addEventListener("click", () => {
+    if (currentClass > 1) {
+      currentClass--;
+      selectedChoice = null;
+      renderClass();
+    }
+  });
+
+  document.getElementById("next-btn").addEventListener("click", () => {
+    if (currentClass < 15) {
+      currentClass++;
+      selectedChoice = null;
+      renderClass();
+    }
+  });
+}
+
+async function submitChallenge() {
+  const item = COURSES[currentCourse].classes[currentClass - 1];
+  const feedback = document.getElementById("challenge-feedback");
+  const button = document.getElementById("complete-btn");
+  let response = "";
+
+  if (item[3] === "choice") {
+    if (selectedChoice === null) {
+      feedback.textContent = "Choose an answer first.";
+      feedback.className = "feedback error";
+      return;
+    }
+
+    if (selectedChoice !== item[5]) {
+      feedback.textContent = "Not quite. Review the lesson and try again.";
+      feedback.className = "feedback error";
+      return;
+    }
+
+    response = item[4][selectedChoice];
+  } else {
+    response = document.getElementById("student-response").value.trim();
+    if (!response) {
+      feedback.textContent = "Write your response before submitting.";
+      feedback.className = "feedback error";
+      return;
+    }
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  const {error} = await db
+    .from("class_progress")
+    .upsert({
+      student_id: currentUser.id,
+      course_id: currentCourse,
+      class_number: currentClass,
+      completed: true,
+      response,
+      updated_at: new Date().toISOString()
+    }, {onConflict:"student_id,course_id,class_number"});
+
+  if (error) {
+    feedback.textContent = "Your progress could not be saved: " + error.message;
+    feedback.className = "feedback error";
+    button.disabled = false;
+    button.textContent = "Try again";
+    return;
+  }
+
+  progressRows[currentClass] = {
+    class_number:currentClass,
+    completed:true,
+    response
+  };
+
+  feedback.textContent = "Saved. Class completed.";
+  feedback.className = "feedback success";
+  button.textContent = "Completed ✓";
+  renderClass();
+}
+
+async function backToDashboard() {
+  await renderDashboard();
+}
+
+// ADMIN COURSE ACCESS
+async function adminAccess(action) {
+  const message = document.getElementById("admin-message");
+  const email = document.getElementById("admin-email").value.trim().toLowerCase();
+  const courseId = document.getElementById("admin-course").value;
+
+  if (!email) {
+    message.textContent = "Enter the student's email address.";
+    message.className = "error";
+    return;
+  }
+
+  message.textContent = "Working...";
+  message.className = "small";
+
+  const {data: student, error: lookupError} = await db
+    .from("profiles")
+    .select("id,email")
+    .eq("email", email)
+    .maybeSingle();
+
+  if (lookupError || !student) {
+    message.textContent = "No account found for that email. Ask the student to create an account first.";
+    message.className = "error";
+    return;
+  }
+
+  if (action === "grant") {
+    const {error} = await db
+      .from("course_enrollments")
+      .upsert({
+        student_id:student.id,
+        course_id:courseId
+      }, {onConflict:"student_id,course_id"});
+
+    if (error) {
+      message.textContent = "Could not grant access: " + error.message;
+      message.className = "error";
+      return;
+    }
+
+    message.textContent = `Access granted: ${student.email} → ${COURSES[courseId].name}`;
+    message.className = "success";
+  } else {
+    const {error} = await db
+      .from("course_enrollments")
+      .delete()
+      .eq("student_id", student.id)
+      .eq("course_id", courseId);
+
+    if (error) {
+      message.textContent = "Could not revoke access: " + error.message;
+      message.className = "error";
+      return;
+    }
+
+    message.textContent = `Access revoked: ${student.email} → ${COURSES[courseId].name}`;
+    message.className = "success";
+
+    if (student.id === currentUser.id) {
+      enrolledCourses = enrolledCourses.filter(id => id !== courseId);
+      if (currentCourse === courseId) await renderDashboard();
+    }
+  }
+
+  if (student.id === currentUser.id) {
+    const {data} = await db
+      .from("course_enrollments")
+      .select("course_id")
+      .eq("student_id", currentUser.id);
+    enrolledCourses = (data || []).map(row => row.course_id);
+    await renderDashboard();
+  }
+}
+
+// RESTORE THE SIGNED-IN SESSION ON PAGE RELOAD.
+db.auth.onAuthStateChange((event, session) => {
+  if (session?.user) {
+    setTimeout(() => loadAcademy(session.user), 0);
+  } else if (event === "SIGNED_OUT") {
+    showView("auth-view");
+  }
+});
+
+(async function start() {
+  if (SUPABASE_URL.includes("YOUR_") || SUPABASE_ANON_KEY.includes("YOUR_")) {
+    document.getElementById("auth-message").textContent =
+      "Setup needed: add your Supabase Project URL and anon public key in the code.";
+    document.getElementById("auth-message").className = "error";
+    return;
+  }
+
+  const {data:{session}} = await db.auth.getSession();
+  if (session?.user) await loadAcademy(session.user);
+})();
+</script>
+</body>
+</html>
+
