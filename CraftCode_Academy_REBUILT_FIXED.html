@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CraftCode Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#f5f6f7; --surface:#fff; --ink:#17191d; --muted:#737983;
+  --line:#e5e7eb; --accent:#2459d3; --accent-light:#edf2ff;
+  --green:#18794e; --radius:13px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.topbar{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 6%;position:sticky;top:0;z-index:5}
+.brand{font-weight:750;letter-spacing:-.7px;font-size:20px}
+.brand span{color:var(--accent)}
+.top-actions{display:flex;align-items:center;gap:12px}
+.small{font-size:13px;color:var(--muted)}
+main{max-width:1080px;margin:42px auto;padding:0 22px 70px}
+h1{font-size:34px;letter-spacing:-1.2px;margin:0 0 8px}
+h2{font-size:23px;letter-spacing:-.5px;margin:0 0 8px}
+h3{font-size:18px;margin:0 0 8px}
+p{line-height:1.65}
+.muted{color:var(--muted)}
+.eyebrow{text-transform:uppercase;font-size:11px;letter-spacing:1.5px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.panel,.course-card,.class-card,.lesson-box,.challenge-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.panel{padding:28px;max-width:440px;margin:55px auto}
+input,textarea,select{width:100%;padding:12px 13px;border:1px solid #d8dce2;border-radius:8px;background:white;color:var(--ink);margin:7px 0 14px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #2459d31a}
+textarea{min-height:110px;resize:vertical}
+button.primary{background:var(--accent);color:white;border:1px solid var(--accent);padding:11px 17px;border-radius:8px;font-weight:650}
+button.secondary{background:white;color:var(--ink);border:1px solid var(--line);padding:10px 14px;border-radius:8px;font-weight:600}
+button.danger{background:white;color:#b42318;border:1px solid #f0c9c6;padding:8px 11px;border-radius:8px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.link-btn{background:none;border:0;color:var(--accent);padding:8px 0;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.course-card{padding:22px;display:flex;flex-direction:column;min-height:205px}
+.course-card p{font-size:14px;color:var(--muted);margin:6px 0 20px}
+.course-bottom{margin-top:auto}
+.progress-track{height:6px;background:#eceef1;border-radius:9px;overflow:hidden;margin:10px 0}
+.progress-fill{height:100%;background:var(--accent);border-radius:9px}
+.course-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.class-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;margin-top:25px}
+.sidebar{align-self:start;position:sticky;top:85px;max-height:calc(100vh - 110px);overflow:auto;background:white;border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.class-link{width:100%;text-align:left;border:0;background:white;padding:11px 10px;border-radius:8px;color:var(--ink);font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.class-link:hover{background:#f4f6f9}
+.class-link.active{background:var(--accent-light);color:var(--accent);font-weight:700}
+.class-link .num{color:var(--muted);min-width:18px}
+.class-link.done .num{color:var(--green)}
+.lesson-box,.challenge-box{padding:25px;margin-bottom:16px}
+.lesson-box p,.challenge-box p{font-size:15px}
+.challenge-box{background:#fbfcff}
+.challenge-type{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:10px}
+.choice{display:block;width:100%;text-align:left;background:white;border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
+.choice.selected{border-color:var(--accent);background:var(--accent-light)}
+.choice.correct{border-color:#8ac6a7;background:#effaf3}
+.feedback{font-size:13px;margin:12px 0;font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.hidden{display:none!important}
+.admin-box{margin-top:30px;padding:22px;border:1px solid var(--line);background:white;border-radius:var(--radius)}
+.notice{padding:12px 14px;border-radius:8px;background:#f0f4ff;color:#254a9b;font-size:13px;margin:12px 0}
+.error{color:#b42318;font-size:13px}
+.success{color:var(--green);font-size:13px}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+@media(max-width:760px){
+ main{margin:25px auto}.class-layout{grid-template-columns:1fr}
+ .sidebar{position:static;max-height:230px}
+ h1{font-size:29px}.topbar{padding:0 18px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Craft<span>Code</span> <span style="color:#858b95;font-weight:500">/ Academy</span></div>
+  <div class="top-actions">
+    <span id="user-label" class="small"></span>
+    <button id="logout-btn" class="secondary hidden" onclick="logout()">Log out</button>
+  </div>
+</header>
+
+<main>
+  <section id="auth-view" class="panel">
+    <div class="eyebrow">CraftCode Academy</div>
+    <h1 id="auth-heading">Welcome back.</h1>
+    <p class="muted" id="auth-subtitle">Sign in to continue learning.</p>
+    <form id="auth-form">
+      <label class="small">Email address</label>
+      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label class="small">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters">
+      <button class="primary" id="auth-submit" type="submit" style="width:100%">Sign in</button>
+    </form>
+    <p id="auth-message" class="small"></p>
+    <button class="link-btn" id="toggle-auth" onclick="toggleAuth()">Create a student account</button>
+    <p class="small muted">If your account requires email confirmation, check your inbox before signing in.</p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="eyebrow">Your learning space</div>
+    <div class="between">
+      <div><h1>Your courses.</h1><p class="muted">Continue where you left off.</p></div>
+    </div>
+    <div id="course-grid" class="grid"></div>
+    <div id="empty-state" class="panel hidden" style="max-width:none;margin:24px 0">
+      <h2>No courses yet.</h2>
+      <p class="muted">Your course will appear here once your enrolment has been confirmed and access has been granted.</p>
+    </div>
+    <section id="admin-panel" class="admin-box hidden">
+      <div class="eyebrow">Administration</div>
+      <h2>Manage course access</h2>
+      <p class="small muted">Find a student's account by email, then grant or revoke a course.</p>
+      <label class="small">Student email</label>
+      <input id="admin-email" type="email" placeholder="student@example.com">
+      <label class="small">Course</label>
+      <select id="admin-course">
+        <option value="ai">AI Coding — Level 1</option>
+        <option value="animation">Animation Coding — Level 1</option>
+        <option value="debugging">Debugging — Level 1</option>
+        <option value="scratch">Scratch — Level 1</option>
+        <option value="ai2">AI Coding — Level 2</option>
+        <option value="ai3">AI Coding — Level 3</option>
+        <option value="animation2">Animation Coding — Level 2</option>
+        <option value="animation3">Animation Coding — Level 3</option>
+        <option value="debugging2">Debugging — Level 2</option>
+        <option value="debugging3">Debugging — Level 3</option>
+        <option value="scratch2">Scratch — Level 2</option>
+        <option value="scratch3">Scratch — Level 3</option>
+      </select>
+      <div class="row">
+        <button class="primary" onclick="adminAccess('grant')">Grant access</button>
+        <button class="danger" onclick="adminAccess('revoke')">Revoke access</button>
+      </div>
+      <p id="admin-message" class="small"></p>
+    </section>
+  </section>
+
+  <section id="class-view" class="hidden">
+    <div class="row" style="margin-bottom:22px">
+      <button class="secondary" onclick="backToDashboard()">← Dashboard</button>
+      <span class="small" id="course-crumb"></span>
+    </div>
+    <div class="eyebrow" id="course-eyebrow"></div>
+    <div class="between">
+      <div><h1 id="course-heading"></h1><p class="muted" id="course-description"></p></div>
+      <div class="small" id="course-progress-label"></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="course-progress-bar"></div></div>
+    <div class="class-layout">
+      <nav class="sidebar" id="class-list"></nav>
+      <article id="class-content"></article>
+    </div>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://oblwqxbimiwjnsafobah.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_z00M2VJkLNkGhXYydKDFCA_BwEPfJ75";
+
+if (!window.supabase || typeof window.supabase.createClient !== "function") {
+  document.body.innerHTML = '<main style="max-width:700px;margin:60px auto;padding:24px;font-family:Arial,sans-serif"><h1>CraftCode could not connect</h1><p>The Supabase library did not load. Check your internet connection and refresh this page.</p></main>';
+  throw new Error("Supabase JavaScript library failed to load.");
+}
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let currentUser = null;
+let currentProfile = null;
+let enrolledCourses = [];
+let currentCourse = null;
+let currentClass = 1;
+let progressRows = {};
+let isSignup = false;
+let selectedChoice = null;
+
+const COURSES = {
+ai: {
+  name:"AI Coding — Level 1", level:"Beginner",
+  description:"Learn how AI works, use it to write code, and build useful projects.",
+  classes:[
+    ["Introduction to AI and coding","AI systems find patterns in data and use those patterns to make predictions or generate outputs. Coding is the process of giving a computer instructions. AI tools can assist with coding, but you still need to understand and test the result.","In your own words, explain one difference between ordinary programming and an AI system.","written"],
+    ["How AI models learn","A model is trained using examples. During training, it adjusts internal values to improve its predictions. Training data matters: incomplete or biased examples can lead to unreliable results.","A model is trained on many labelled pictures of cats and dogs. What might happen if almost all its dog pictures show only one breed?","written"],
+    ["Understanding prompts","A prompt is the instruction or context you give an AI tool. Clear prompts identify the task, relevant context, constraints and desired output.","Write a prompt asking an AI to explain a Python variable to a beginner. Include the learner level and one example.","written"],
+    ["Writing better prompts","Specific prompts reduce ambiguity. You can improve a prompt by adding a role, goal, constraints, examples and an output format. You should still check the response.","Improve this prompt: 'Make me a game.' Specify the type of game, language, controls and what the answer should include.","written"],
+    ["Using AI to generate code","AI can draft code from a description. Treat generated code as a first draft: read it, run it in a safe environment, test edge cases and ask why each part is needed.","Ask an AI tool to create a Python program that converts Celsius to Fahrenheit. Identify two things you would test before trusting it.","written"],
+    ["Understanding generated code","Generated code is easier to evaluate when you break it into smaller parts: inputs, processing and outputs. Trace values through the program rather than assuming the code is correct.","Explain what input, processing and output mean in a temperature-converter program.","written"],
+    ["Python fundamentals","Python uses readable statements to express instructions. The print() function displays information, while input() collects text typed by a user. A program runs instructions in sequence unless its flow changes.","Write a short Python program that asks for a user's favourite subject and prints a sentence using their answer.","code"],
+    ["Variables, data and conditions","Variables store values. Common data types include strings, integers, floats and booleans. Conditions let a program choose different actions using comparisons such as ==, < and >=.","Write Python code that stores an age in a variable and prints 'Teen' if it is at least 13, otherwise 'Not a teen'.","code"],
+    ["Loops and functions","Loops repeat instructions. Functions package reusable instructions under a name. Parameters allow a function to receive information, and return sends a result back to the caller.","Write a function called double_number that accepts a number and returns twice its value.","code"],
+    ["Building a simple chatbot","A basic rule-based chatbot can ask a question, read a response and choose an answer using conditions. It is not necessarily AI: it may simply follow rules written by a programmer.","Plan a three-question chatbot. Write one question and describe how the bot should respond to two different answers.","written"],
+    ["Working with text and user input","Text is stored as strings. You can combine strings, change letter case and check whether a piece of text contains another piece of text. Validate input before relying on it.","Write Python code that asks for a name and prints the name in uppercase.","code"],
+    ["Using AI to solve coding problems","A useful workflow is to describe the problem, identify inputs and outputs, plan steps, request help with one part, then test the result. Asking AI to explain its approach helps you evaluate it.","A program should calculate the average of three marks. List the inputs, the processing step and the expected output.","written"],
+    ["Testing and improving a project","Testing checks whether software behaves as expected. Normal cases, boundary cases and invalid inputs reveal different kinds of problems. Improve one issue at a time and retest.","For a program that accepts marks from 0 to 100, give one normal test, one boundary test and one invalid-input test.","written"],
+    ["Building an AI-assisted application","A complete application needs a clear purpose, user input, processing, output and error handling. AI can help with individual components, but the developer is responsible for how they work together.","Plan a small study-helper application. Describe its user input, main feature, output and one limitation.","written"],
+    ["Final project: Your own AI-powered tool","Bring together prompting, programming, testing and evaluation. A good project solves a specific problem, explains what its AI component does and makes its limitations clear.","Design your final tool. Submit its purpose, intended user, three features, how you would test it and one risk or limitation.","written"]
+  ]
+},
+animation:{
+  name:"Animation Coding — Level 1",level:"Beginner",
+  description:"Create moving graphics and interactive animations using code.",
+  classes:[
+    ["Introduction to computer animation","Animation creates the impression of movement by showing a sequence of images or states. Code can update an object's position, appearance or properties over time.","Explain why showing several slightly different images in sequence can look like movement.","written"],
+    ["Coordinates and the canvas","A canvas is a drawing area. In many screen coordinate systems, (0,0) is at the top-left; x increases to the right and y increases downward.","An object starts at (20,30). If x increases by 15 and y by 10, what are its new coordinates?","choice",["(35,40)","(5,20)","(30,45)","(15,10)"],0],
+    ["Shapes and drawing","Graphics programs draw shapes using coordinates and dimensions. A rectangle can be described by its top-left position, width and height; a circle uses a centre and radius.","Describe the information needed to draw a rectangle at position (40,50) with width 100 and height 60.","written"],
+    ["Colours and visual properties","A shape can have properties such as fill colour, outline colour, opacity and size. Keeping these properties separate from position makes an animation easier to change.","Plan three visual properties for a character sprite and explain how changing one would affect its appearance.","written"],
+    ["Frames and animation loops","An animation loop repeatedly updates the scene. Each cycle can calculate new object positions and redraw the canvas. The update rate affects how smooth movement appears.","Explain the difference between drawing one frame and repeatedly updating an animation.","written"],
+    ["Position and movement","Movement can be created by changing coordinates over time. If an object's x-coordinate increases by a fixed amount each frame, it moves horizontally at a steady rate.","An object begins at x=10 and moves 4 pixels right per frame. What is its x-coordinate after 5 frames?","choice",["14","20","25","30"],2],
+    ["Speed and direction","Velocity describes how position changes over time and includes direction. Positive and negative values can represent opposite directions along an axis.","A character moves left by 3 units per frame. What signed change would you apply to its x-coordinate?","choice",["+3","-3","0","+1"],1],
+    ["Keyboard and mouse interaction","Input events allow a user to control an animation. A program can respond when a key is pressed or when a pointer is clicked, making the scene interactive.","Describe how you would make an on-screen character move right when the right-arrow key is pressed.","written"],
+    ["Collision detection","Collision detection checks whether objects overlap or touch. For rectangles, comparing their edges is a common approach. The program can then respond with a score change or a bounce.","Two rectangles overlap when their horizontal and vertical ranges both overlap. Explain why checking only the x-axis is not enough.","written"],
+    ["Gravity and bouncing","A simple gravity simulation increases downward velocity over time. When an object reaches a floor, the program can reverse part of its vertical velocity to create a bounce.","Describe what should happen to an object's vertical velocity when it hits a floor in a simple bouncing animation.","written"],
+    ["Animation timing and smooth movement","Animation timing controls how often updates happen. Delta time represents elapsed time between frames and helps movement stay consistent when frame rates vary.","Why is moving an object a fixed number of pixels per frame less reliable than using elapsed time?","written"],
+    ["Character animation","A character can be animated by switching between poses or costumes. Repeating a small set of frames creates a walking cycle; timing controls how quickly it plays.","Plan a four-frame walking animation. Describe what changes between the frames.","written"],
+    ["Scenes and transitions","A scene is a distinct state of an animation or game, such as a title screen, play area or results screen. Transitions control how the program moves between states.","Plan three scenes for a short animated story and explain what event moves the story from scene one to scene two.","written"],
+    ["Building an interactive animation","An interactive animation combines drawing, updating, input and collision or event logic. Keeping these parts organised makes it easier to debug and extend.","Outline an interactive animation with one moving character, one user control and one event that changes the scene.","written"],
+    ["Final project: An animated interactive world","Your final project should combine a scene, animated objects, input and a clear interaction. Test how it behaves at different positions and after repeated user actions.","Plan your world: describe its setting, two animated objects, user controls, one interaction and how you will test it.","written"]
+  ]
+},
+debugging:{
+  name:"Debugging — Level 1",level:"Beginner",
+  description:"Learn to find, understand and fix errors in programs systematically.",
+  classes:[
+    ["What debugging means","Debugging is the process of finding and correcting problems in software. A useful approach is to reproduce the problem, inspect evidence, form a theory, test a change and check the result.","A program gives the wrong result every time. Why should you reproduce the issue before changing code?","written"],
+    ["Understanding how code executes","Programs follow an execution order. Variables hold values that can change as instructions run. Tracing a program means following those changes step by step.","If x=2 and then x=x+3, what value does x hold after the second instruction?","choice",["2","3","5","6"],2],
+    ["Syntax errors","Syntax errors occur when code breaks the language's grammar, such as missing punctuation or mismatched brackets. The program may fail before it can run.","Find the syntax problem: `print('Hello'`","written"],
+    ["Runtime errors","Runtime errors occur while a program is running. Examples include dividing by zero or trying to access a missing item. The error message often identifies where execution failed.","A program divides a number by a value entered by the user. What input could cause a division-by-zero error?","written"],
+    ["Logic errors","A logic error means the program runs but produces an incorrect result. The code's instructions are valid, but the reasoning or formula is wrong.","A program calculates the area of a rectangle using length + width. Explain the logic error and give the correct formula.","written"],
+    ["Reading error messages","Error messages often include the error type and a line number. Read the final line for the main error, then inspect the referenced line and nearby code.","Why is an error message's line number useful, but not always enough on its own to find the cause?","written"],
+    ["Variables and unexpected values","Unexpected values can come from incorrect assignments, conversions or assumptions about input. Inspecting variable values at key points can reveal where they first become wrong.","A program expects a number but receives the text 'ten'. What kind of issue might occur when it tries to do arithmetic?","written"],
+    ["Conditions and loops","Conditions determine which branch runs; loops repeat instructions. Incorrect comparison operators or loop boundaries can cause skipped cases or repeated work.","A loop should print numbers 1 through 5, but it prints only 1 through 4. What boundary should you inspect?","written"],
+    ["Functions and debugging","Functions isolate behaviour into smaller units. Testing a function with a few known inputs helps determine whether the issue is inside the function or in the code that calls it.","A function should return the square of a number. Give two test inputs and their expected outputs.","written"],
+    ["Using print statements","Temporary print statements reveal values and execution order. Place them before and after important operations, then remove or replace them when the issue is solved.","A score is unexpectedly zero. Name two points in a program where printing the score could help locate the problem.","written"],
+    ["Testing and reproducing bugs","A test case includes an input and an expected result. Reproducing a bug reliably makes it easier to compare behaviour before and after a fix.","A calculator fails only when the second number is zero. Write a test case that reproduces the issue.","written"],
+    ["Breaking large problems into smaller ones","Large programs are easier to debug when divided into components. Test each component separately, then test how the components work together.","A game has movement, scoring and sound. Explain how you would isolate which component causes the score to update twice.","written"],
+    ["Debugging multi-part programs","Problems can occur at the boundaries between components: one part may send data in a format another part does not expect. Check the values passed between functions.","Function A returns a text value, but Function B expects a number. Explain how this mismatch could cause a problem.","written"],
+    ["Systematic debugging project","A systematic debugging record includes the observed behaviour, expected behaviour, reproduction steps, suspected cause, test and confirmed fix.","Create a short debugging record for a fictional program that adds 2 to a score twice instead of once.","written"],
+    ["Final project: Find and fix a broken application","A debugging project demonstrates more than a quick correction. Explain the original issue, evidence, root cause, change made and tests that show the fix works.","Invent a small broken application. Describe its bug, how to reproduce it, the likely cause, your fix and three tests.","written"]
+  ]
+},
+scratch:{
+  name:"Scratch — Level 1",level:"Beginner",
+  description:"Use Scratch blocks to make animations, stories and playable games.",
+  classes:[
+    ["Scratch interface and sprites","Scratch projects contain sprites, backdrops and scripts made from blocks. A sprite is an object that can move, change appearance and respond to events.","Name two things you can change about a sprite and one thing you can change about the stage.","written"],
+    ["Events and basic movement","Event blocks start scripts. For example, a green-flag event can begin a project, while movement blocks change a sprite's position.","Which event block is commonly used to start a Scratch project?","choice",["When green flag clicked","Forever","Move 10 steps","Wait 1 seconds"],0],
+    ["Coordinates and directions","Scratch uses an x-y coordinate system. Positive x moves right, negative x moves left, positive y moves up and negative y moves down.","A sprite is at x=0, y=0. What direction does it move if x becomes 40 and y stays 0?","choice",["Up","Down","Right","Left"],2],
+    ["Looks, costumes and animation","Looks blocks change a sprite's appearance. Switching between costumes can create animation, while size and graphic effects can change how a sprite looks.","Describe how you could use two costumes to make a character appear to walk.","written"],
+    ["Loops","Repeat blocks run instructions a set number of times; forever blocks keep repeating until the script is stopped. Loops reduce the need to duplicate blocks.","Which loop would you use to keep checking whether a player has touched an object throughout a game?","choice",["Repeat 3","Forever","Wait 1 seconds","Stop all"],1],
+    ["Conditions","If and if-else blocks let a project respond to conditions. A condition can check whether a key is pressed, a sprite is touching another sprite or a value meets a target.","Describe an if-condition that makes a player lose a life when touching an enemy.","written"],
+    ["Variables and score systems","Variables store information such as score, time or lives. Change a variable when an event occurs, and display it so the player can see the result.","Plan a score variable for a collecting game. What event increases the score, and by how much?","written"],
+    ["Sensing and user interaction","Sensing blocks detect input and the environment, such as key presses, mouse position or whether sprites touch. They connect player actions to program behaviour.","Name one sensing block you could use to move a character with the keyboard.","written"],
+    ["Broadcasts and messages","Broadcast blocks send messages that other scripts can receive. They help coordinate different sprites and switch between game states without placing everything in one script.","A game should show a victory screen when the player reaches 10 points. What message could be broadcast, and what should receive it?","written"],
+    ["Clones","Clones create copies of a sprite while a project runs. They are useful for repeated objects such as falling items or groups of obstacles. Each clone can run its own script.","Give one example of a game object that could be created using clones and explain why.","written"],
+    ["Game mechanics","Game mechanics are the rules and actions that make a game playable, such as movement, collecting items, avoiding obstacles and earning points.","Design one simple game mechanic involving a player, a collectible and a scoring rule.","written"],
+    ["Timers, levels and difficulty","A timer can limit a round or measure progress. Levels can introduce new challenges, while difficulty can change speed, number of obstacles or available time.","Describe one way to make level two harder than level one without making the game impossible.","written"],
+    ["Building a complete game","A complete game needs a goal, controls, rules, feedback and an ending. Organise scripts by purpose and test how the game behaves from start to finish.","Plan a game with a title screen, a goal, one obstacle, a scoring rule and a win condition.","written"],
+    ["Testing and improving games","Playtesting reveals confusing controls, unfair difficulty and unexpected bugs. Change one feature at a time and test again to see whether the experience improves.","A player says your game is too difficult. Give one change you could test and explain what feedback you would collect.","written"],
+    ["Final project: Your own playable game","Your final project brings together sprites, events, movement, conditions, variables and game rules. A strong result is playable, understandable and tested.","Plan your final Scratch game: title, goal, controls, sprites, scoring, challenge and how the player wins.","written"]
+  ]
+}
+};
+
+// LEVEL 2 AND LEVEL 3 COURSES. The original four courses remain Level 1.
+COURSES.ai2 = {
+  name:"AI Coding \u2014 Level 2", level:"Intermediate",
+  description:"Build more capable programs with AI assistance, structured data, APIs and careful evaluation.",
+  classes:[
+      ["Python collections and structured data","Lists, dictionaries and nested structures let programs represent related information. Choose a structure based on how the data will be accessed and changed.","Design a dictionary for a book with title, author, year and a list of genres. Show a sample value.","written"],
+      ["Decomposing a programming problem","Break a large task into inputs, transformations, decisions and outputs. Define each part before asking an AI tool to generate code.","Break a homework-planner app into at least five small functions and state what each function receives and returns.","written"],
+      ["Prompting with constraints and examples","Strong prompts specify requirements, edge cases and examples of correct output. Constraints make generated code easier to test against a clear target.","Write a prompt for a Python function that validates a username. Include at least four rules and two examples.","written"],
+      ["Functions, parameters and return values","Well-designed functions have one clear responsibility. Parameters provide input, return values provide results, and side effects should be limited and understood.","Write or outline two functions for a quiz: one checks an answer and one updates the score. Define their inputs and outputs.","written"],
+      ["Files and persistent data","Programs can store information in files so it remains available after the program closes. File operations need clear formats and error handling.","Plan a program that saves a list of tasks to a file and loads them next time. Explain how you would handle a missing file.","written"],
+      ["Working with JSON","JSON represents structured data using objects, arrays, strings, numbers and booleans. It is commonly used to exchange information between applications.","Create a valid JSON example for a student profile containing a name, enrolled courses and a completed-lesson count.","written"],
+      ["APIs and requests","An API defines how software can request data or services from another system. Responses may succeed, fail, be delayed or contain unexpected data.","Describe the steps a weather app takes to request forecast data and display a useful message if the request fails.","written"],
+      ["Understanding model limitations","AI outputs can be plausible but incorrect, incomplete or outdated. Verify important claims, test generated code and avoid sending private information to tools.","Give three checks you would perform before using AI-generated code in a student project.","written"],
+      ["Comparing AI-generated solutions","Two solutions can both work but differ in readability, efficiency, reliability and maintainability. Evaluate them against requirements rather than appearance alone.","Compare a loop-based and a repeated-copy solution for processing 100 scores. State which is easier to maintain and why.","written"],
+      ["Debugging AI-generated code","Treat generated code like code from any other source: reproduce errors, read messages, isolate the cause and test a minimal correction.","An AI-generated program works for positive numbers but fails for zero and negative values. Propose a test set and a debugging process.","written"],
+      ["Data cleaning and validation","Real-world data may contain blanks, duplicates, inconsistent formats or invalid values. Validate data at the boundary before using it.","Plan validation rules for a class survey containing age, favourite subject and an optional comment.","written"],
+      ["Simple recommendation logic","A recommendation system can rank options using features and rules. The criteria should be explainable, relevant and checked for unfair or misleading outcomes.","Design a book recommender using three user preferences. Explain how it scores books and one limitation.","written"],
+      ["Designing a useful chatbot","A robust chatbot needs a defined purpose, conversation states, input validation, fallback responses and a clear handoff when it cannot help.","Map a five-step conversation for a study-planning bot, including one unclear user response and the bot’s fallback.","written"],
+      ["Testing an integrated application","Integration testing checks whether components exchange information correctly. Test normal flows, invalid inputs, failures and transitions between components.","Create a six-case test plan for a study tracker that saves tasks, calculates progress and displays a summary.","written"],
+      ["Project: AI-assisted study companion","Combine Python, structured data, prompt design and testing in a tool that supports a specific study task. Document what is automated and what still needs human judgement.","Plan a study companion with three features. Include data structures, one AI-assisted feature, privacy safeguards and a test plan.","written"]
+  ]
+};
+
+COURSES.ai3 = {
+  name:"AI Coding \u2014 Level 3", level:"Advanced",
+  description:"Design, evaluate and improve larger AI-enabled software systems with attention to architecture, reliability and responsible use.",
+  classes:[
+      ["Program architecture and modular design","Architecture describes how a system is divided into components and how those components communicate. Good boundaries make changes and testing safer.","Propose modules for a learning platform and explain the responsibility and interface of each module.","written"],
+      ["Algorithms and complexity","An algorithm is a repeatable method for solving a problem. Complexity describes how resource use grows as input size increases.","Compare linear search with binary search. State the requirement binary search has and explain how their work grows.","written"],
+      ["Efficient data modelling","Data models define entities, attributes and relationships. A suitable model reduces duplication and makes important rules explicit.","Model courses, students and enrolments. Identify the entities, key fields and relationship between them.","written"],
+      ["Authentication and authorization","Authentication establishes who a user is; authorization determines what that user may access. Enforce permissions on trusted server-side systems, not only in the interface.","Explain why hiding an admin button in the browser is not sufficient to protect admin actions.","written"],
+      ["Database queries and integrity","Databases use constraints and relationships to preserve valid data. Queries should retrieve only needed fields and handle missing or conflicting records.","Design constraints that prevent duplicate enrolments and prevent progress records from referring to nonexistent students or courses.","written"],
+      ["Asynchronous programming","Asynchronous operations allow a program to wait for tasks such as network requests without blocking unrelated work. Errors and loading states must be handled deliberately.","Outline a user experience for loading remote course data, including success, empty and failure states.","written"],
+      ["API design and error contracts","A reliable API defines inputs, outputs, status codes and predictable error formats. Clear contracts help different components work together.","Draft an API contract for submitting a lesson response, including validation errors and an unauthorized response.","written"],
+      ["AI evaluation and benchmarks","Evaluation uses representative examples and measurable criteria to compare system behaviour. A small set of impressive examples is not enough to establish reliability.","Create five evaluation criteria for an AI code tutor and explain how you would score each one.","written"],
+      ["Retrieval and grounding","Retrieval-based systems find relevant source material before generating an answer. Grounding can improve traceability but does not guarantee that retrieved content is correct.","Design a workflow for a tutor that answers only from approved lesson notes and shows the supporting source.","written"],
+      ["Prompt injection and untrusted input","Text from users or external documents may contain instructions that conflict with an application’s rules. Treat retrieved content as data and enforce permissions outside the model.","Describe a safe design for summarizing uploaded documents without allowing their contents to override application rules.","written"],
+      ["Privacy and data minimization","Collect only information needed for a clear purpose, restrict access and define retention. Avoid sending secrets or sensitive student information to unnecessary services.","Review a proposed study app that collects full names, birth dates, location and marks. Identify what data could be removed and why.","written"],
+      ["Monitoring and reliability","Monitoring tracks failures, latency and unusual behaviour after release. Logs should help diagnose problems while avoiding exposure of private data.","Choose four metrics for a deployed learning app and explain what action each metric could trigger.","written"],
+      ["Human review and responsible automation","High-impact decisions should have meaningful human oversight, clear explanations and a way to challenge errors. Automation should not be treated as automatically objective.","Design safeguards for an AI tool that suggests feedback on student writing. Explain what the teacher must review.","written"],
+      ["Capstone: Build a connected AI application","A substantial application combines user needs, architecture, data handling, AI integration, testing and documentation. Every component should have a defined purpose.","Write a technical proposal for an AI learning tool: user problem, architecture, data flow, AI role, security controls and evaluation plan.","written"],
+      ["Capstone: Validate and present your system","A professional handoff explains how a system works, what evidence supports it, where it fails and what should be improved next.","Create a release checklist and demo plan. Include at least eight tests, three known limitations and two future improvements.","written"]
+  ]
+};
+
+COURSES.animation2 = {
+  name:"Animation Coding \u2014 Level 2", level:"Intermediate",
+  description:"Move beyond basic motion into physics, state, timing, reusable animation systems and interactive scenes.",
+  classes:[
+      ["Vectors and two-dimensional movement","A position is a point, while velocity describes change in position. Representing movement with x and y components makes diagonal motion easier to calculate.","A sprite moves 3 units right and 4 units up each update. Represent its movement as a vector and find its magnitude.","written"],
+      ["Acceleration and velocity","Acceleration changes velocity over time. Updating velocity before position creates motion that speeds up, slows down or changes direction.","Describe the update steps for a character that accelerates while a key is held and gradually slows when released.","written"],
+      ["Friction and damping","Friction and damping reduce motion over time. A simple model multiplies velocity by a factor slightly below one on each update.","Explain how a damping factor of 0.9 changes a moving object over repeated frames and why it eventually slows.","written"],
+      ["Delta-time movement","Delta time is elapsed time since the previous frame. Multiplying speed by elapsed time makes movement less dependent on frame rate.","A sprite moves at 120 pixels per second. Calculate its movement over 0.25 seconds and explain the units.","written"],
+      ["Boundaries and screen wrapping","Boundary rules determine what happens when an object reaches an edge: stop, bounce, wrap or transition. Choose behaviour that fits the scene.","Design boundary behaviour for a space game and explain how you prevent an object from becoming stuck outside the screen.","written"],
+      ["Collision response","Detecting overlap is only the first step. A response may separate objects, reverse velocity, apply damage or trigger an animation state.","Two moving rectangles overlap. Describe a sequence for detecting the collision and preventing them from remaining embedded.","written"],
+      ["Timers and event scheduling","Timers let an animation trigger events after a delay or at intervals. Separate timing logic from drawing so effects remain predictable.","Design a timed sequence with a 2-second pause, a 1-second flash and a repeating effect. State how you track each stage.","written"],
+      ["State machines for characters","A state machine represents behaviour through named states and permitted transitions. It prevents conflicting actions such as walking and stunned behaviour running together.","Create states and transitions for idle, running, jumping and stunned. Include the event that causes each transition.","written"],
+      ["Easing and motion curves","Easing changes the rate of movement across an animation. It can make transitions feel natural without changing the start and end positions.","Explain the difference between linear motion and ease-out motion, and identify a suitable use for each.","written"],
+      ["Sprite sheets and animation data","A sprite sheet stores multiple frames in one image. Frame dimensions, order and timing determine which region is displayed at each moment.","Plan a sprite sheet for a character with 8 walking frames and 4 idle frames. Explain how your code selects a frame.","written"],
+      ["Parallax and layered backgrounds","Parallax creates depth by moving background layers at different speeds. Distant layers usually move less than nearby layers.","Design a three-layer scrolling background and assign relative movement speeds with an explanation.","written"],
+      ["Particle effects","Particles are many small visual objects controlled by shared rules such as lifetime, velocity, size and opacity. Limit their number to protect performance.","Design a burst effect with particle lifetime, starting velocity, gravity and fade-out behaviour.","written"],
+      ["Camera tracking","A camera transforms the view of a larger world. Smooth tracking can follow a target while keeping the player near a chosen screen position.","Explain how a camera should follow a player without showing areas outside the level boundary.","written"],
+      ["Interactive scene design","A scene combines input, animation, collision, UI and transitions. Organize these systems so each has a clear responsibility.","Plan a short interactive scene with two states, one animated character, a camera rule and a triggered transition.","written"],
+      ["Project: Physics-based mini game","A physics-based game combines vectors, acceleration, collision response, timing and clear feedback. Test unusual movement and boundary cases.","Specify a mini game with movement physics, two collision types, a win condition and at least six tests.","written"]
+  ]
+};
+
+COURSES.animation3 = {
+  name:"Animation Coding \u2014 Level 3", level:"Advanced",
+  description:"Build sophisticated real-time animation systems using simulation, optimization, procedural techniques and complete game architecture.",
+  classes:[
+      ["Coordinate spaces and transformations","Objects may be positioned in local, world and screen coordinate spaces. Transformations convert points between these spaces.","Explain how a character attached to a moving platform can use local coordinates while the platform uses world coordinates.","written"],
+      ["Matrix transformations","Translation, rotation and scaling can be represented as transformations and composed to position objects. Transformation order affects the result.","Describe why rotating an object and then translating it can produce a different result from translating and then rotating it.","written"],
+      ["Interpolation and keyframes","Keyframes define important values at selected times; interpolation calculates values between them. Different interpolation methods create different motion qualities.","Plan keyframes for an object moving, rotating and scaling over two seconds. Choose interpolation for each property.","written"],
+      ["Bezier curves and paths","Bezier curves define smooth paths using control points. They are useful for camera motion, object trajectories and interface transitions.","Explain how changing a curve’s control points affects its path and plan a curved motion with a smooth exit.","written"],
+      ["Numerical integration","A simulation approximates continuous motion through small time steps. Large or inconsistent steps can cause instability or missed collisions.","Explain why a physics simulation may behave differently with very large time steps and propose a safer update strategy.","written"],
+      ["Collision geometry and broad phase","Complex collision systems first identify likely pairs using simple bounds, then perform more precise tests. This reduces unnecessary calculations.","Design a two-stage collision check for a scene containing hundreds of moving objects.","written"],
+      ["Physics constraints and joints","Constraints restrict how bodies move relative to one another. Joints can connect objects while allowing selected motion such as rotation.","Design a simple swinging platform using a pivot constraint and describe what movement it should allow.","written"],
+      ["Procedural animation","Procedural animation calculates motion from rules rather than relying only on stored frames. It can respond to speed, terrain or user input.","Plan a procedural leg movement system that changes stride length based on character speed.","written"],
+      ["Inverse kinematics concepts","Inverse kinematics calculates joint positions needed to place an endpoint at a target. It is useful for feet, hands and robotic arms.","Describe the inputs and constraints for positioning a two-segment arm so its hand reaches a target.","written"],
+      ["Lighting, depth and visual composition","Lighting and layered visual cues communicate depth, focus and atmosphere. Use them consistently so important gameplay information remains readable.","Create a visual plan for a night scene using key light, ambient light and foreground/background separation.","written"],
+      ["Rendering performance","Performance depends on draw calls, asset size, overdraw and update work. Profile first, then optimize the actual bottleneck.","A scene slows down when many particles appear. List measurements and two optimizations you would test.","written"],
+      ["Animation system architecture","Reusable animation systems separate assets, timing, state selection and blending. Clear interfaces make characters easier to extend.","Propose components for an animation controller supporting idle, run, jump and attack, including transition rules.","written"],
+      ["Deterministic simulation and replay","Deterministic systems produce the same results from the same initial state and inputs. Fixed updates and controlled randomness can help reproduce bugs.","Explain how recording player inputs and using a fixed simulation step can help reproduce a physics bug.","written"],
+      ["Capstone: Build a small 2D engine","A small engine combines rendering, input, timing, transforms, collision and scene management. Keep each subsystem testable.","Write an architecture plan for a 2D engine and define the responsibility of at least six subsystems.","written"],
+      ["Capstone: Optimize and demonstrate","A finished system needs profiling evidence, test coverage, clear controls and documented limitations. Improvements should be measured rather than guessed.","Prepare a demo and report with performance measurements, five edge-case tests, known limitations and next steps.","written"]
+  ]
+};
+
+COURSES.debugging2 = {
+  name:"Debugging \u2014 Level 2", level:"Intermediate",
+  description:"Debug multi-function programs, data problems and interacting components using repeatable testing methods.",
+  classes:[
+      ["Debugging with a hypothesis","A useful debugging hypothesis predicts a cause and a testable result. Change one variable at a time so evidence remains meaningful.","A total is wrong only after editing an item. Write two possible hypotheses and one test for each.","written"],
+      ["Tracing complex execution","A trace table records variable values and branch decisions across program steps. It helps reveal the first point where actual behaviour differs from expected behaviour.","Create a trace-table plan for a loop that updates a running total and skips invalid values.","written"],
+      ["Scope and variable lifetime","Scope determines where a variable can be accessed. Unexpected shared or shadowed variables can cause functions to use values different from the ones intended.","Describe a bug that could occur when a local variable has the same name as a global variable.","written"],
+      ["Type conversion bugs","Programs may receive values as text even when they look numeric. Explicit conversion and validation prevent confusing errors and unintended comparisons.","Explain why comparing the strings \"12\" and \"8\" can differ from comparing the numbers 12 and 8.","written"],
+      ["Off-by-one errors","Off-by-one errors often come from confusing counts with indexes or inclusive with exclusive boundaries. Check the first and last valid positions.","A list has 10 items indexed 0 to 9. Explain the error in a loop that tries to access index 10.","written"],
+      ["State and order-dependent bugs","A program may work in one order but fail in another because state was not reset or an operation happened too early. Reproduce different sequences.","A quiz works once but carries the previous score into the next round. Identify likely state and reset checks.","written"],
+      ["Debugging event-driven programs","Event-driven systems react to inputs and callbacks whose order may be difficult to see. Log event names and state changes to reconstruct the sequence.","A button click triggers two submissions. Give a plan to determine whether duplicate listeners or repeated events are responsible.","written"],
+      ["Unit tests and assertions","Unit tests check small pieces of behaviour against expected results. Assertions make assumptions explicit and catch violations close to their source.","Write test cases for a function that clamps a number between 0 and 100, including boundary values.","written"],
+      ["Regression testing","A regression occurs when a change breaks behaviour that previously worked. Keep tests for fixed bugs and run them after future changes.","A fix corrects discount calculations but breaks full-price purchases. Explain how a regression test would catch this.","written"],
+      ["Mocking external services","Mocks replace external dependencies with controlled test versions. They let developers test success, failure and unusual responses without relying on a live service.","Plan mock responses for a course API: success, timeout, empty result and permission denied.","written"],
+      ["Debugging data flow","Data-flow debugging follows information from its source through transformations to its final use. Check format, value and ownership at each boundary.","A displayed score is 10 points too high. Map the data path from answer submission to the displayed total and identify checkpoints.","written"],
+      ["Concurrency and timing issues","Timing bugs appear when operations overlap or complete in an unexpected order. Guard against stale results and ensure shared state changes are controlled.","Two searches finish in reverse order. Explain how an older result could overwrite a newer one and propose a prevention method.","written"],
+      ["Performance diagnosis","Slow programs should be measured to find expensive operations. Profiling helps distinguish algorithmic problems from network, rendering or storage delays.","A page loads slowly with 5,000 records. Describe what you would measure before choosing an optimization.","written"],
+      ["Debugging a connected application","Connected systems can fail at interfaces due to mismatched fields, permissions, network errors or assumptions about response shape. Inspect each boundary.","A form saves successfully but the dashboard does not update. Give a step-by-step plan to isolate the failing layer.","written"],
+      ["Project: Debug a multi-feature program","A strong debugging report connects a reproducible symptom to a verified root cause and shows that the fix does not break other features.","Invent a multi-feature app bug and write a report with reproduction steps, evidence, root cause, fix and at least six regression tests.","written"]
+  ]
+};
+
+COURSES.debugging3 = {
+  name:"Debugging \u2014 Level 3", level:"Advanced",
+  description:"Investigate complex software failures, reliability risks, security weaknesses and production incidents systematically.",
+  classes:[
+      ["Root-cause analysis","Root-cause analysis distinguishes the triggering event from deeper conditions that allowed a failure. Focus on system improvements rather than blame.","Write a root-cause analysis outline for a service outage caused by an unhandled empty response.","written"],
+      ["Observability: logs, metrics and traces","Logs record events, metrics summarize behaviour and traces follow a request across services. Together they help locate failures in distributed systems.","Choose logs, metrics and trace spans for diagnosing slow lesson submissions.","written"],
+      ["Distributed-system failure modes","Distributed services can experience timeouts, partial failures, retries and inconsistent state. A successful request at one component does not guarantee end-to-end success.","Describe a partial failure in an enrolment workflow and explain how the system should report and recover from it.","written"],
+      ["Retries, timeouts and idempotency","Retries can recover temporary failures but may duplicate actions. Timeouts bound waiting, while idempotency makes repeating an operation safe.","Design a safe retry strategy for a payment-free course-enrolment request that might be sent twice.","written"],
+      ["Race conditions and shared state","Race conditions occur when outcomes depend on the timing of overlapping operations. Protect shared state and test different operation orders.","Two administrators update the same enrolment simultaneously. Explain the risk and propose a conflict-handling rule.","written"],
+      ["Memory and resource leaks","A resource leak occurs when memory, listeners, files or connections remain allocated longer than needed. Repeated actions can reveal gradual growth.","A page becomes slower after opening and closing a panel 100 times. Identify resources to inspect and how to verify a leak.","written"],
+      ["Security debugging fundamentals","Security failures can arise from broken access control, unsafe input handling and exposed secrets. Test permissions at the system boundary and use least privilege.","A student changes a course identifier in a request. Explain what server-side checks must prevent unauthorized access.","written"],
+      ["Input fuzzing and edge cases","Fuzz testing supplies many unexpected inputs to expose crashes and invalid assumptions. Use safe boundaries and preserve reproducible failing cases.","Design a fuzzing strategy for a function that parses dates, including malformed and extreme values.","written"],
+      ["Property-based testing","Property-based tests check general rules across many generated inputs instead of only a few examples. They can reveal cases developers did not think to write manually.","State three properties for a function that sorts a list and explain how generated test data could check them.","written"],
+      ["Fault injection and resilience","Fault injection deliberately simulates failures in a controlled test environment. It reveals whether a system degrades safely and recovers correctly.","Plan a controlled test where the database becomes unavailable during a read. Define expected user and system behaviour.","written"],
+      ["Data corruption and recovery","Reliable systems detect invalid data, preserve backups and define recovery procedures. Recovery should be tested, not merely documented.","Create a recovery plan for accidentally duplicated progress records, including prevention and verification.","written"],
+      ["Incident response and communication","Incident response establishes severity, ownership, mitigation, updates and follow-up. Clear communication should state impact and known facts without speculation.","Draft an incident timeline structure for a service that stopped saving student progress.","written"],
+      ["Performance regression analysis","Performance regressions compare measurements across versions and workloads. Use repeatable benchmarks to identify which change introduced the slowdown.","A new release doubles page-load time. Describe a controlled comparison and how you would narrow down the responsible change.","written"],
+      ["Reliability engineering and prevention","Reliability improves through clear failure handling, monitoring, tested recovery and reducing single points of failure. Prioritize risks by likelihood and impact.","Create a risk table for a learning app with five failure modes and suitable prevention or recovery controls.","written"],
+      ["Capstone: Investigate a simulated production incident","A complete investigation combines evidence, timelines, impact assessment, technical diagnosis, mitigation and prevention work.","Write an incident report for a fictional multi-service failure. Include timeline, user impact, evidence, root cause, mitigation and follow-up actions.","written"]
+  ]
+};
+
+COURSES.scratch2 = {
+  name:"Scratch \u2014 Level 2", level:"Intermediate",
+  description:"Create larger Scratch projects using custom blocks, clones, broadcasts, structured game logic and balanced difficulty.",
+  classes:[
+      ["Planning a multi-scene project","A multi-scene project separates menus, gameplay and results into clear states. Plan transitions and shared information before building scripts.","Draw or describe a three-scene game flow and list the event that moves between each scene.","written"],
+      ["Custom blocks and reusable logic","Custom blocks package repeated behaviour into reusable scripts. Inputs let one block handle different sprites or values without duplicated code.","Design a custom block for a sprite to move a chosen distance and explain which inputs it needs.","written"],
+      ["Broadcast-driven architecture","Broadcast messages coordinate scripts across sprites. Use consistent message names and avoid starting duplicate scripts unintentionally.","Plan messages for starting a round, losing a life and ending the game. Identify which sprites respond.","written"],
+      ["Clones with independent behaviour","Each clone can maintain its own position and behaviour while sharing the original sprite’s scripts. Delete clones when they leave the scene or finish their task.","Design a falling collectible system with clones, random starting positions and a rule for deleting off-screen clones.","written"],
+      ["Lists for managing information","Lists store ordered collections of values. They can represent questions, inventory, dialogue, levels or high scores.","Plan a quiz using a list of five questions and a matching list of answers. Explain how you keep the indexes aligned.","written"],
+      ["Advanced scoring and lives","Scoring systems should define when points are awarded, when lives change and how repeated collisions are prevented.","Design a rule that awards one point per collectible but prevents the same collectible from scoring twice.","written"],
+      ["Enemy movement patterns","Enemy behaviour can use patrol routes, pursuit, timed changes or random movement. Keep movement rules predictable enough to remain fair.","Create a two-state enemy: patrol until the player comes close, then chase. Define the transition condition.","written"],
+      ["Platformer movement","A platformer needs horizontal control, gravity, jumping and collision with floors. Track whether the player is grounded to prevent unintended repeated jumps.","Outline logic for a jump that only works when the player is touching a platform.","written"],
+      ["Game difficulty curves","Difficulty can increase through speed, timing, complexity or combinations of obstacles. Increase challenge gradually and test whether players can learn each new rule.","Plan three levels that each introduce one new difficulty element without changing all variables at once.","written"],
+      ["User interface and feedback","A clear interface communicates controls, score, lives and state changes. Feedback should help players understand why an action succeeded or failed.","Design the interface for a game and explain what appears during play, pause and game over.","written"],
+      ["Sound and event feedback","Sound effects can confirm actions and communicate events. Trigger sounds at meaningful state changes and avoid overlapping effects excessively.","Choose five game events that deserve sound feedback and explain what each sound communicates.","written"],
+      ["Saving and loading high scores","A project can preserve progress using supported storage features or a simple in-project list. Define what is saved and how invalid data is handled.","Plan a high-score table that stores player initials and scores, including how you handle ties.","written"],
+      ["Playtesting and balancing","Playtesting gathers evidence about controls, clarity, fairness and pacing. Observe players and change one design variable at a time.","Create a playtest sheet with five questions and two measurable observations for your game.","written"],
+      ["Building a complete game loop","A game loop connects input, update, collision, scoring and rendering. Organize scripts so each frame or event updates the correct parts once.","Describe the order of operations for one game update and identify where collision and scoring should occur.","written"],
+      ["Project: Multi-level Scratch game","A polished game combines reusable scripts, several levels, a fair difficulty curve, feedback and a clear ending. Test the complete experience from start to finish.","Write a build specification for a three-level game with controls, mechanics, scoring, progression, accessibility and a test plan.","written"]
+  ]
+};
+
+COURSES.scratch3 = {
+  name:"Scratch \u2014 Level 3", level:"Advanced",
+  description:"Use Scratch as a platform for complex systems, simulations, data-driven games and carefully engineered projects.",
+  classes:[
+      ["Designing a scalable Scratch project","Large Scratch projects need naming conventions, clear sprite responsibilities and organized scripts. Structure reduces accidental interactions as features grow.","Propose a sprite and script organization for a game with a menu, three levels, enemies and a results screen.","written"],
+      ["Finite-state machines in Scratch","A finite-state machine uses a variable or message to represent the current mode and controls which actions are allowed.","Create a state model for menu, playing, paused and game-over states with valid transitions.","written"],
+      ["Advanced list algorithms","Lists can support searching, sorting, filtering and ranking. Understand how each algorithm changes list contents and how indexes shift.","Describe a method to find the highest score in a list and explain how you handle equal scores.","written"],
+      ["Procedural level generation","Procedural generation creates content from rules or random choices. Constraints are needed to keep generated levels possible and fair.","Design rules for generating a platform layout while ensuring every platform is reachable.","written"],
+      ["Pathfinding concepts","Pathfinding searches for a route through nodes while avoiding blocked areas. A grid can represent walkable and unavailable spaces.","Represent a small maze as a grid and explain how a search could find a route from start to goal.","written"],
+      ["Simulation and modelling","A simulation represents a system using simplified rules and changing variables. Its usefulness depends on clear assumptions and comparison with expected behaviour.","Design a Scratch simulation of a population or ecosystem. State its variables, rules and one simplifying assumption.","written"],
+      ["Probability and randomized systems","Randomness can make games varied, but probabilities should be understood and balanced. Random choices should not make essential progress impossible.","Design a reward system with three outcomes and stated probabilities that add to 100 percent.","written"],
+      ["Data visualization in Scratch","Visualizations turn stored values into bars, charts or indicators. Scales and labels help users interpret the information correctly.","Plan a score-history chart and explain how you map values to bar heights without hiding differences.","written"],
+      ["Performance with many sprites","Many clones and repeated scripts can slow a project. Reduce unnecessary checks, reuse logic and remove objects that are no longer needed.","A project slows when 200 clones are active. Identify three measurements or changes to investigate.","written"],
+      ["Robust input and accessibility","Accessible controls provide alternatives and clear feedback. Robust input handling prevents unexpected key combinations or rapid repeated actions from breaking a game.","Suggest control options and feedback features that make a fast game easier for more players to use.","written"],
+      ["Debugging complex event interactions","Multiple scripts may respond to the same broadcast or condition. Trace message order and state changes to identify duplicated or conflicting behaviour.","A level transition runs twice. Describe how you would inspect broadcasts, listeners and state variables.","written"],
+      ["Game economy and balancing","Game economies connect rewards, costs and progression. Balance requires testing whether players can progress without excessive repetition or unavoidable failure.","Design a simple currency system with rewards and upgrade costs. Explain how you would test its balance.","written"],
+      ["Project documentation and versioning","Documentation records controls, mechanics, architecture and known issues. Version checkpoints make it easier to compare changes and recover working states.","Create a version plan for a game project with at least four milestones and a short change log format.","written"],
+      ["Capstone: Build a systems-based game","A systems-based game combines multiple interacting mechanics that remain understandable and testable. Define how each system affects the others.","Propose a game with at least four connected systems, explain their interactions and define success criteria.","written"],
+      ["Capstone: Evaluate and refine","Evaluation uses playtest evidence, bug reports and performance observations to prioritize improvements. A finished project should explain its limitations honestly.","Write a final evaluation with playtest findings, three improvements, two remaining limitations and evidence that core mechanics work.","written"]
+  ]
+};
+
+// Display unexpected browser-side errors visibly instead of leaving a blank screen.
+window.addEventListener("error", (event) => {
+  console.error("CraftCode runtime error:", event.error || event.message);
+  const message = document.getElementById("auth-message");
+  if (message && !currentUser) {
+    message.textContent = "The page encountered an error: " + (event.message || "Unknown error");
+    message.className = "error";
+  }
+});
+
+// AUTHENTICATION
+document.getElementById("auth-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("auth-message");
+  const submit = document.getElementById("auth-submit");
+
+  message.textContent = "Please wait...";
+  message.className = "small";
+  submit.disabled = true;
+
+  try {
+    let result;
+
+    if (isSignup) {
+      result = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: window.location.origin + window.location.pathname
+        }
+      });
+    } else {
+      result = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+    }
+
+    if (result.error) {
+      message.textContent = result.error.message;
+      message.className = "error";
+      return;
+    }
+
+    if (isSignup && !result.data.session) {
+      message.textContent =
+        "Account created! Check your email and click the verification link. Then return here and sign in.";
+      message.className = "success";
+      return;
+    }
+
+    message.textContent = "";
+
+    if (result.data.user) {
+      await loadAcademy(result.data.user);
+    }
+
+  } catch (error) {
+    message.textContent = "Something went wrong: " + error.message;
+    message.className = "error";
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+function toggleAuth() {
+  isSignup = !isSignup;
+  document.getElementById("auth-heading").textContent = isSignup ? "Create your account." : "Welcome back.";
+  document.getElementById("auth-subtitle").textContent = isSignup ? "Create an account to access your enrolled courses." : "Sign in to continue learning.";
+  document.getElementById("auth-submit").textContent = isSignup ? "Create account" : "Sign in";
+  document.getElementById("toggle-auth").textContent = isSignup ? "Already have an account? Sign in" : "Create a student account";
+  document.getElementById("password").autocomplete = isSignup ? "new-password" : "current-password";
+  document.getElementById("auth-message").textContent = "";
+}
+
+async function logout() {
+  await db.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  showView("auth-view");
+  document.getElementById("logout-btn").classList.add("hidden");
+  document.getElementById("user-label").textContent = "";
+}
+
+function showView(id) {
+  ["auth-view", "dashboard", "class-view"].forEach(view => {
+    document.getElementById(view).classList.toggle("hidden", view !== id);
+  });
+}
+
+let academyLoadPromise = null;
+let academyLoadingUserId = null;
+
+async function loadAcademy(user) {
+  if (!user) return;
+  if (academyLoadPromise && academyLoadingUserId === user.id) {
+    return academyLoadPromise;
+  }
+
+  currentUser = user;
+  academyLoadingUserId = user.id;
+  academyLoadPromise = (async () => {
+    const authMessage = document.getElementById("auth-message");
+    authMessage.textContent = "";
+    // Authentication is already successful. Show the dashboard immediately;
+    // profile, enrolment and progress queries must not trap the user at login.
+    document.getElementById("user-label").textContent = user.email || "Signed in";
+    document.getElementById("logout-btn").classList.remove("hidden");
+    currentProfile = {id:user.id, email:user.email || "", role:"student"};
+    enrolledCourses = [];
+    showView("dashboard");
+    document.getElementById("course-grid").innerHTML = "";
+    document.getElementById("empty-state").classList.remove("hidden");
+    document.getElementById("empty-state").querySelector("p").textContent = "Loading your course access...";
+
+    try {
+      // A profile row may not have been created automatically after signup.
+      // Try to read it first, then attempt to create a basic student profile.
+      let {data: profile, error: profileError} = await db
+        .from("profiles")
+        .select("id,email,role")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile && !profileError) {
+        const {data: createdProfile, error: createError} = await db
+          .from("profiles")
+          .upsert({id:user.id, email:user.email, role:"student"}, {onConflict:"id"})
+          .select("id,email,role")
+          .maybeSingle();
+        if (!createError && createdProfile) profile = createdProfile;
+      }
+
+      // Do not trap a successfully authenticated user on the login screen
+      // just because the optional profile lookup failed.
+      if (!profile) {
+        console.warn("Profile lookup issue:", profileError);
+        profile = {id:user.id, email:user.email || "", role:"student"};
+      }
+
+      currentProfile = profile;
+      document.getElementById("user-label").textContent = profile.email || user.email || "Signed in";
+      document.getElementById("logout-btn").classList.remove("hidden");
+
+      const {data: enrolments, error: enrolmentError} = await db
+        .from("course_enrollments")
+        .select("course_id")
+        .eq("student_id", user.id);
+
+      if (enrolmentError) {
+        console.error("Course access lookup issue:", enrolmentError);
+        enrolledCourses = [];
+      } else {
+        enrolledCourses = (enrolments || []).map(row => row.course_id);
+      }
+
+      await renderDashboard();
+
+      if (enrolmentError) {
+        const empty = document.getElementById("empty-state");
+        empty.classList.remove("hidden");
+        empty.querySelector("p").textContent =
+          "You are signed in, but course access could not be loaded. Please check the Supabase course_enrollments permissions. Details: " + enrolmentError.message;
+      }
+      authMessage.textContent = "";
+    } catch (error) {
+      console.error("Academy loading error:", error);
+      // Authentication succeeded, so keep the user in the dashboard and show
+      // the actual data-loading problem there rather than leaving login visible.
+      currentProfile = currentProfile || {id:user.id, email:user.email || "", role:"student"};
+      enrolledCourses = [];
+      document.getElementById("user-label").textContent = user.email || "Signed in";
+      document.getElementById("logout-btn").classList.remove("hidden");
+      showView("dashboard");
+      document.getElementById("empty-state").classList.remove("hidden");
+      document.getElementById("empty-state").querySelector("p").textContent =
+        "You are signed in, but the academy data could not load: " + error.message;
+    }
+  })();
+
+  try {
+    await academyLoadPromise;
+  } finally {
+    academyLoadPromise = null;
+    academyLoadingUserId = null;
+  }
+}
+
+async function renderDashboard() {
+  showView("dashboard");
+  document.getElementById("admin-panel").classList.toggle("hidden", (currentProfile?.role !== "admin"));
+
+  const grid = document.getElementById("course-grid");
+  grid.innerHTML = "";
+
+  if (!enrolledCourses.length) {
+    document.getElementById("empty-state").classList.remove("hidden");
+    return;
+  }
+
+  document.getElementById("empty-state").classList.add("hidden");
+
+  for (const id of enrolledCourses) {
+    const course = COURSES[id];
+    if (!course) continue;
+
+    const {data: rows, error} = await db
+      .from("class_progress")
+      .select("class_number,completed")
+      .eq("student_id", currentUser.id)
+      .eq("course_id", id);
+
+    if (error) {
+      console.error(error);
+      continue;
+    }
+
+    const completed = (rows || []).filter(r => r.completed).length;
+    const percent = Math.round(completed / 15 * 100);
+
+    const card = document.createElement("article");
+    card.className = "course-card";
+    card.innerHTML = `
+      <div class="eyebrow">${course.level}</div>
+      <h2>${course.name}</h2>
+      <p>${course.description}</p>
+      <div class="course-bottom">
+        <div class="course-meta"><span>${completed} / 15 classes</span><span>${percent}%</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>
+        <button class="primary" style="width:100%" data-course="${id}">Open course</button>
+      </div>`;
+    card.querySelector("button").addEventListener("click", () => openCourse(id));
+    grid.appendChild(card);
+  }
+}
+
+// COURSE AND CLASS NAVIGATION
+async function openCourse(id) {
+  if (!enrolledCourses.includes(id) || !COURSES[id]) {
+    alert("You do not have access to this course.");
+    return;
+  }
+
+  currentCourse = id;
+  currentClass = 1;
+
+  const {data, error} = await db
+    .from("class_progress")
+    .select("class_number,completed,response")
+    .eq("student_id", currentUser.id)
+    .eq("course_id", id);
+
+  if (error) {
+    alert("Could not load your progress: " + error.message);
+    return;
+  }
+
+  progressRows = {};
+  (data || []).forEach(row => progressRows[row.class_number] = row);
+
+  const course = COURSES[id];
+  document.getElementById("course-crumb").textContent = course.name;
+  document.getElementById("course-eyebrow").textContent = course.level;
+  document.getElementById("course-heading").textContent = course.name;
+  document.getElementById("course-description").textContent = course.description;
+
+  showView("class-view");
+  renderClass();
+}
+
+function renderClass() {
+  const course = COURSES[currentCourse];
+  const completed = Object.values(progressRows).filter(r => r.completed).length;
+  const percent = Math.round(completed / 15 * 100);
+
+  document.getElementById("course-progress-label").textContent = `${completed} / 15 complete`;
+  document.getElementById("course-progress-bar").style.width = percent + "%";
+
+  const list = document.getElementById("class-list");
+  list.innerHTML = `<div class="eyebrow" style="padding:8px 10px">Course classes</div>`;
+
+  course.classes.forEach((item, index) => {
+    const number = index + 1;
+    const done = !!progressRows[number]?.completed;
+    const button = document.createElement("button");
+    button.className = `class-link ${number === currentClass ? "active" : ""} ${done ? "done" : ""}`;
+    button.innerHTML = `<span class="num">${done ? "✓" : String(number).padStart(2,"0")}</span><span>${item[0]}</span>`;
+    button.addEventListener("click", () => {
+      currentClass = number;
+      selectedChoice = null;
+      renderClass();
+    });
+    list.appendChild(button);
+  });
+
+  const item = course.classes[currentClass - 1];
+  const savedResponse = progressRows[currentClass]?.response || "";
+  const done = !!progressRows[currentClass]?.completed;
+
+  const content = document.getElementById("class-content");
+  content.innerHTML = `
+    <div class="eyebrow">Class ${String(currentClass).padStart(2,"0")} of 15</div>
+    <h2>${item[0]}</h2>
+    <section class="lesson-box">
+      <div class="eyebrow">Lesson</div>
+      <h3>Learn the concept</h3>
+      <p>${item[1]}</p>
+      <div class="notice">Take your time with the lesson. You can return to any class whenever you need to review it.</div>
+    </section>
+    <section class="challenge-box">
+      <div class="challenge-type">Challenge · ${item[3] === "choice" ? "Multiple choice" : item[3] === "code" ? "Coding task" : "Written response"}</div>
+      <h3>Put it into practice</h3>
+      <p>${item[2]}</p>
+      <div id="challenge-input"></div>
+      <p id="challenge-feedback" class="feedback"></p>
+      <button class="primary" id="complete-btn">${done ? "Completed ✓" : "Submit and complete class"}</button>
+      <p class="small muted">Your progress is saved to your account when you submit.</p>
+    </section>
+    <div class="between">
+      <button class="secondary" id="previous-btn" ${currentClass === 1 ? "disabled" : ""}>← Previous</button>
+      <button class="secondary" id="next-btn" ${currentClass === 15 ? "disabled" : ""}>Next class →</button>
+    </div>
+  `;
+
+  const inputArea = document.getElementById("challenge-input");
+
+  if (item[3] === "choice") {
+    item[4].forEach((option, index) => {
+      const choice = document.createElement("button");
+      choice.className = "choice";
+      choice.textContent = option;
+      choice.addEventListener("click", () => {
+        selectedChoice = index;
+        inputArea.querySelectorAll(".choice").forEach(b => b.classList.remove("selected"));
+        choice.classList.add("selected");
+      });
+      inputArea.appendChild(choice);
+    });
+  } else {
+    const area = document.createElement("textarea");
+    area.placeholder = item[3] === "code"
+      ? "Write your code here..."
+      : "Write your answer here...";
+    area.value = savedResponse;
+    area.id = "student-response";
+    inputArea.appendChild(area);
+  }
+
+  const completeButton = document.getElementById("complete-btn");
+  if (done) {
+    completeButton.disabled = true;
+  }
+
+  completeButton.addEventListener("click", submitChallenge);
+
+  document.getElementById("previous-btn").addEventListener("click", () => {
+    if (currentClass > 1) {
+      currentClass--;
+      selectedChoice = null;
+      renderClass();
+    }
+  });
+
+  document.getElementById("next-btn").addEventListener("click", () => {
+    if (currentClass < 15) {
+      currentClass++;
+      selectedChoice = null;
+      renderClass();
+    }
+  });
+}
+
+async function submitChallenge() {
+  const item = COURSES[currentCourse].classes[currentClass - 1];
+  const feedback = document.getElementById("challenge-feedback");
+  const button = document.getElementById("complete-btn");
+  let response = "";
+
+  if (item[3] === "choice") {
+    if (selectedChoice === null) {
+      feedback.textContent = "Choose an answer first.";
+      feedback.className = "feedback error";
+      return;
+    }
+
+    if (selectedChoice !== item[5]) {
+      feedback.textContent = "Not quite. Review the lesson and try again.";
+      feedback.className = "feedback error";
+      return;
+    }
+
+    response = item[4][selectedChoice];
+  } else {
+    response = document.getElementById("student-response").value.trim();
+    if (!response) {
+      feedback.textContent = "Write your response before submitting.";
+      feedback.className = "feedback error";
+      return;
+    }
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  const {error} = await db
+    .from("class_progress")
+    .upsert({
+      student_id: currentUser.id,
+      course_id: currentCourse,
+      class_number: currentClass,
+      completed: true,
+      response,
+      updated_at: new Date().toISOString()
+    }, {onConflict:"student_id,course_id,class_number"});
+
+  if (error) {
+    feedback.textContent = "Your progress could not be saved: " + error.message;
+    feedback.className = "feedback error";
+    button.disabled = false;
+    button.textContent = "Try again";
+    return;
+  }
+
+  progressRows[currentClass] = {
+    class_number:currentClass,
+    completed:true,
+    response
+  };
+
+  feedback.textContent = "Saved. Class completed.";
+  feedback.className = "feedback success";
+  button.textContent = "Completed ✓";
+  renderClass();
+}
+
+async function backToDashboard() {
+  await renderDashboard();
+}
+
+// ADMIN COURSE ACCESS
+async function adminAccess(action) {
+  const message = document.getElementById("admin-message");
+  const email = document.getElementById("admin-email").value.trim().toLowerCase();
+  const courseId = document.getElementById("admin-course").value;
+
+  if (!email) {
+    message.textContent = "Enter the student's email address.";
+    message.className = "error";
+    return;
+  }
+
+  message.textContent = "Working...";
+  message.className = "small";
+
+  const {data: student, error: lookupError} = await db
+    .from("profiles")
+    .select("id,email")
+    .eq("email", email)
+    .maybeSingle();
+
+  if (lookupError || !student) {
+    message.textContent = "No account found for that email. Ask the student to create an account first.";
+    message.className = "error";
+    return;
+  }
+
+  if (action === "grant") {
+    const {error} = await db
+      .from("course_enrollments")
+      .upsert({
+        student_id:student.id,
+        course_id:courseId
+      }, {onConflict:"student_id,course_id"});
+
+    if (error) {
+      message.textContent = "Could not grant access: " + error.message;
+      message.className = "error";
+      return;
+    }
+
+    message.textContent = `Access granted: ${student.email} → ${COURSES[courseId].name}`;
+    message.className = "success";
+  } else {
+    const {error} = await db
+      .from("course_enrollments")
+      .delete()
+      .eq("student_id", student.id)
+      .eq("course_id", courseId);
+
+    if (error) {
+      message.textContent = "Could not revoke access: " + error.message;
+      message.className = "error";
+      return;
+    }
+
+    message.textContent = `Access revoked: ${student.email} → ${COURSES[courseId].name}`;
+    message.className = "success";
+
+    if (student.id === currentUser.id) {
+      enrolledCourses = enrolledCourses.filter(id => id !== courseId);
+      if (currentCourse === courseId) await renderDashboard();
+    }
+  }
+
+  if (student.id === currentUser.id) {
+    const {data} = await db
+      .from("course_enrollments")
+      .select("course_id")
+      .eq("student_id", currentUser.id);
+    enrolledCourses = (data || []).map(row => row.course_id);
+    await renderDashboard();
+  }
+}
+
+// RESTORE THE SIGNED-IN SESSION ON PAGE RELOAD.
+db.auth.onAuthStateChange((event, session) => {
+  if (session?.user) {
+    setTimeout(() => loadAcademy(session.user), 0);
+  } else if (event === "SIGNED_OUT") {
+    showView("auth-view");
+  }
+});
+
+(async function start() {
+  const {data:{session}} = await db.auth.getSession();
+  if (session?.user) await loadAcademy(session.user);
+})();
+</script>
+</body>
+</html>
